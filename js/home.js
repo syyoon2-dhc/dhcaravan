@@ -381,8 +381,10 @@ function renderTables() {
     </div>`).join('');
 
   const opts = PRICE.options || [];
+  // 일부 객실만 고를 수 있는 옵션은 "데크존 제외"처럼 표시
+  const except = o => (o.rooms || []).length ? ROOMS.filter(r => !o.rooms.includes(r.id)).map(r => r.name) : [];
   $('option-tbody').innerHTML = opts.map(o =>
-    `<tr><th>${esc(o.name)}</th><td>${esc(o.detail)}</td><td class="num">${o.price === '무료' ? '<b style="color:var(--ocean)">무료</b>' : esc(o.price)}</td></tr>`).join('') +
+    `<tr><th>${esc(o.name)}</th><td>${esc(o.detail)}${except(o).length ? `<br><small style="color:var(--muted)">${esc(except(o).join(' · '))} 제외</small>` : ''}</td><td class="num">${o.price === '무료' ? '<b style="color:var(--ocean)">무료</b>' : esc(o.price)}</td></tr>`).join('') +
     (PRICE.optionNote ? `<tr><td colspan="3" style="text-align:left;font-size:13.5px;color:var(--muted)">${PRICE.optionNote}</td></tr>` : '');
   // 안내 문구는 관리자 화면에서 <strong> 등을 넣어 쓰므로 그대로 표시
   $('price-notes').innerHTML = (PRICE.notes || []).map(n => `<li>${n}</li>`).join('');

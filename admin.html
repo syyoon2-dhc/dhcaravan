@@ -92,6 +92,10 @@
   .pe-sub { font-size:13px; font-weight:700; color:var(--blue-deep); margin:10px 0 6px; }
   .pe-opt-row { display:grid; grid-template-columns:1fr 1.4fr .8fr 34px; gap:6px; margin-bottom:6px; align-items:center; }
   .pe-opt-row input { padding:8px 9px; border:1.5px solid var(--line); border-radius:8px; font-size:13.5px; font-family:inherit; width:100%; }
+  .pe-opt-rooms { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12.5px; color:var(--gray); margin:-2px 0 8px; }
+  .pe-opt-rooms span { font-weight:700; }
+  .pe-opt-rooms label { display:inline-flex; align-items:center; gap:3px; cursor:pointer; }
+  .pe-opt-rooms input { width:auto; padding:0; }
   .pe-opt-del { width:30px; height:30px; border:0; border-radius:50%; background:#fdeaea; color:#c22; font-weight:700; cursor:pointer; }
   .pe-add { border:1.5px dashed #b9d4e6; background:var(--sky); color:var(--blue-deep); border-radius:8px; padding:9px; width:100%; font-size:13.5px; font-weight:700; cursor:pointer; margin-top:4px; }
   .pe-notes { width:100%; min-height:110px; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; font-size:13.5px; font-family:inherit; line-height:1.6; }
@@ -952,6 +956,7 @@ function peOptRow(o) {
     <input data-ok="detail" placeholder="내용" value="${escAttr(o.detail || '')}">
     <input data-ok="price" placeholder="요금" value="${escAttr(o.price || '')}">
     <button class="pe-opt-del" type="button" title="옵션 삭제">✕</button>
+    <div class="pe-opt-rooms"><span>선택 가능한 객실</span>${priceData.rooms.map(r => `<label><input type="checkbox" data-oroom="${r.id}" ${!(o.rooms || []).length || o.rooms.includes(r.id) ? 'checked' : ''}> ${r.name}</label>`).join('')}</div>
   </div>`;
 }
 
@@ -1011,7 +1016,12 @@ async function savePrices() {
     name: row.querySelector('[data-ok="name"]').value.trim(),
     detail: row.querySelector('[data-ok="detail"]').value.trim(),
     price: row.querySelector('[data-ok="price"]').value.trim(),
-  })).filter(o => o.name || o.detail || o.price);
+    rooms: [...row.querySelectorAll('[data-oroom]:checked')].map(c => c.dataset.oroom),
+  })).filter(o => o.name || o.detail || o.price)
+    .map(o => { if (o.rooms.length === priceData.rooms.length) delete o.rooms; return o; });  // 모든 객실이면 rooms 생략
+  const noRoom = priceData.options.find(o => o.rooms && !o.rooms.length);
+  if (noRoom) { alert(`'${noRoom.name}' 옵션은 선택 가능한 객실을 1개 이상 체크해 주세요.
+(어디서도 안 받으려면 옵션을 삭제하세요)`); return; }
   priceData.optionNote = $('pe-optnote').value.trim();
   priceData.notes = $('pe-notes').value.split('\n').map(s => s.trim()).filter(Boolean);
   priceData.modalNote = $('pe-modalnote').value.trim();

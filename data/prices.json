@@ -152,17 +152,41 @@
     {
       "name": "월광보합",
       "detail": "추억의 오락기 이용",
-      "price": "무료"
+      "price": "무료",
+      "rooms": [
+        "adora",
+        "harby",
+        "pursuit",
+        "gureum",
+        "bada",
+        "mujigae"
+      ]
     },
     {
       "name": "바비큐 장비(대)",
       "detail": "웨버57 (6~8인용)",
-      "price": "30,000원"
+      "price": "30,000원",
+      "rooms": [
+        "adora",
+        "harby",
+        "pursuit",
+        "gureum",
+        "bada",
+        "mujigae"
+      ]
     },
     {
       "name": "바비큐 장비(소)",
       "detail": "웨버47 (2~4인용)",
-      "price": "20,000원"
+      "price": "20,000원",
+      "rooms": [
+        "adora",
+        "harby",
+        "pursuit",
+        "gureum",
+        "bada",
+        "mujigae"
+      ]
     }
   ],
   "optionNote": "✔ 바비큐 장비 공통 지급품목 : 숯(초기 점화 후 지급) · 여유숯 · 일회용 전용석쇠 · 장갑",

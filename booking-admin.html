@@ -1744,7 +1744,7 @@ function openForm(r) {
       <div class="f nb"><label>인원</label><input type="number" id="f-guests" min="1" value="${r.guests || ''}"></div>
       <div class="f nb"><label>예약 경로</label><select id="f-source">${META.sources.map(s => `<option ${s === (r.source || '전화') ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       <div class="f nb"><label>결제구분</label><select id="f-pay">${META.payMethods.map(s => `<option ${s === (r.pay_method || '무통장') ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-      ${META.options.map(o => `<div class="f nb"><label>${esc(o.name)} ${esc(o.detail)} (${o.price ? won(o.price) + '원' : '무료'}) <b data-optleft="${o.i}" style="color:var(--red)"></b></label><select data-opt="${o.i}">${[0, 1, 2, 3].map(n => `<option value="${n}" ${n === optQty(o.i) ? 'selected' : ''}>${n}개</option>`).join('')}</select></div>`).join('')}
+      ${META.options.map(o => `<div class="f nb" data-optbox="${o.i}"><label>${esc(o.name)} ${esc(o.detail)} (${o.price ? won(o.price) + '원' : '무료'}) <b data-optleft="${o.i}" style="color:var(--red)"></b></label><select data-opt="${o.i}">${[0, 1, 2, 3].map(n => `<option value="${n}" ${n === optQty(o.i) ? 'selected' : ''}>${n}개</option>`).join('')}</select></div>`).join('')}
       <div class="f full nb"><div class="money-box" id="f-quote">객실 · 날짜 · 인원을 입력하면 요금이 자동 계산됩니다.</div></div>
       <div class="f nb"><label>결제금액 (할인 시 직접 수정${edit ? '' : ' · 첫 객실'})</label><input type="number" id="f-total" value="${edit ? r.total : ''}"></div>
       <div class="f nb"><label>입금액</label><input type="number" id="f-paid" value="${edit ? r.paid : ''}" placeholder="${edit ? '' : '확정이면 비워도 결제금액으로 처리'}"></div>
@@ -1777,6 +1777,13 @@ function openForm(r) {
   let lastAuto = null;
   const extraRooms = () => edit ? [] : [...box.querySelectorAll('[data-xroom]:checked')].map(c => ({ room_id: c.dataset.xroom, guests: +box.querySelector(`[data-xguests="${c.dataset.xroom}"]`).value || 1 }));
   const syncExtra = () => box.querySelectorAll('[data-xroom]').forEach(c => { const main = c.dataset.xroom === $('f-room').value; c.disabled = main; if (main) c.checked = false; });
+  // 고른 객실에서 쓸 수 없는 옵션(예: 데크존 바비큐)은 숨기고 0개로
+  const syncOpts = () => META.options.forEach(o => {
+    const ok = !(o.rooms || []).length || o.rooms.includes($('f-room').value), el = box.querySelector(`[data-optbox="${o.i}"]`);
+    if (!el) return;
+    el.style.display = ok ? '' : 'none';  // hidden 은 예약막음 전환(.nb)이 쓰므로 따로
+    if (!ok) el.querySelector('[data-opt]').value = 0;
+  });
   const formOptions = () => [...box.querySelectorAll('[data-opt]')].map(s => ({ i: +s.dataset.opt, qty: +s.value })).filter(o => o.qty);
   const recalc = async () => {
     const room = META.rooms.find(x => x.id === $('f-room').value);
@@ -1798,6 +1805,7 @@ function openForm(r) {
       $('f-quote').dataset.q = JSON.stringify(q);
     } catch (e) { $('f-quote').innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; }
   };
+  $('f-room').addEventListener('change', syncOpts); syncOpts();  // recalc 보다 먼저
   ['f-room', 'f-ci', 'f-co', 'f-guests'].forEach(id => $(id).addEventListener('change', recalc));
   // 옵션 하루 수량 제한: 그 날짜에 남은 수량까지만 고를 수 있게 (수정 중인 예약 자신의 수량은 빼고 계산)
   const syncOptLeft = async () => {

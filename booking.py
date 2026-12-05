@@ -433,6 +433,12 @@ def paid_options(prices):
             if parse_won(o.get('price')) > 0 or '무료' in str(o.get('price', ''))]
 
 
+def option_allowed(opt, room_id):
+    """그 객실에서 고를 수 있는 옵션인지 — rooms 목록이 없으면 모든 객실 (예: 데크존은 바비큐·월광보합 제외)"""
+    rooms = opt.get('rooms')
+    return not rooms or room_id in rooms
+
+
 def day_info(prices, d):
     """(성수기 여부, 주말 요금 여부)
     주말 = 토요일 · 공휴일 전날 · 성수기 금요일 (비수기 금요일은 평일 요금)"""
@@ -524,6 +530,8 @@ def quote(room_id, checkin, checkout, guests, options=None, prices=None, max_nig
         except (ValueError, TypeError, AttributeError):
             continue
         if opt and qty > 0:
+            if not option_allowed(opt, room_id):
+                raise BookingError(f'{room["name"]}에서는 {opt["name"]}을(를) 선택할 수 없습니다')
             chosen.append({'i': opt['i'], 'name': opt['name'], 'detail': opt.get('detail', ''),
                            'price': opt['amount'], 'qty': min(qty, 5)})
     option_amount = sum(o['price'] * o['qty'] for o in chosen)
@@ -1406,7 +1414,7 @@ def public_info():
         'customerCancel': bool(settings.get('customerCancel')),
         'notice': settings['notice'], 'today': date.today().isoformat(),
         'options': [{'i': o['i'], 'name': o['name'], 'detail': o.get('detail', ''), 'price': o['amount'],
-                     'limit': (settings.get('optionLimits') or {}).get(str(o['i']), 0)}
+                     'limit': (settings.get('optionLimits') or {}).get(str(o['i']), 0), 'rooms': o.get('rooms') or []}
                     for o in paid_options(prices)],
     }
 
@@ -2651,7 +2659,7 @@ def handle_admin(method, path, query, body):
                          'rooms': [{'id': r['id'], 'name': r['name'], 'std': r['std'], 'max': r['max'],
                                     'group': r['group']} for r in prices['rooms']],
                          'options': [{'i': o['i'], 'name': o['name'], 'detail': o.get('detail', ''),
-                                      'price': o['amount']} for o in paid_options(prices)]}
+                                      'price': o['amount'], 'rooms': o.get('rooms') or []} for o in paid_options(prices)]}
         if path == '/api/bk/sms/log':
             return 200, {'items': sms_log()}
         if path == '/api/bk/sms/balance':

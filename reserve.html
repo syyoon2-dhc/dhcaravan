@@ -454,7 +454,7 @@ function roomOptionsHtml(r, sel) {
     guestOpts += `<option value="${n}" ${n === sel.guests ? 'selected' : ''}>${n}명${extra}</option>`;
   }
   let html = `<div class="room-opts"><div class="opt-row"><span>👥 인원 <small class="hint">(영·유아 포함)</small></span><select data-guests="${r.id}">${guestOpts}</select></div>`;
-  INFO.options.forEach(o => {
+  INFO.options.filter(o => !(o.rooms || []).length || o.rooms.includes(r.id)).forEach(o => {  // 객실별로 고를 수 있는 옵션만
     const q = sel.options[o.i] || 0;
     // 남은 수량: 하루 수량 제한에서 다른 손님 예약분과 이번에 다른 객실에서 고른 수량을 뺀 만큼만 고를 수 있음
     const otherPicked = Object.entries(picked).reduce((a, [id, p]) => a + (id === r.id ? 0 : p.options[o.i] || 0), 0);
