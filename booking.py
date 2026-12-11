@@ -2477,8 +2477,8 @@ def room_sales(start, end, group='', room='', source=''):
     s, e = parse_date(start, '시작일'), parse_date(end, '종료일') + timedelta(days=1)
     if e <= s:
         raise BookingError('종료일은 시작일 이후여야 합니다')
-    if (e - s).days > 3700:
-        raise BookingError('조회 기간은 10년 이내로 해 주세요')
+    if (e - s).days > 7400:
+        raise BookingError('조회 기간은 20년 이내로 해 주세요')
     prices, settings = load_prices(), load_settings()
     ps, pe = _year_back(s), _year_back(e)
     rows, prev_rows = _sales_source_rows(s, e, source), _sales_source_rows(ps, pe, source)
@@ -2559,6 +2559,30 @@ def room_sales(start, end, group='', room='', source=''):
         'pending': {'count': len(pend), 'amount': sum(p['total'] for p in pend)},
         'weekday': weekday, 'sources': by_source, 'zero': zero[:20], 'zero_count': len(zero),
     }
+
+
+def room_sales_yearly(group='', room='', source=''):
+    """연도별 추이 — 첫 예약 연도부터 마지막 예약 연도까지, 객실 유형별 매출 포함 (숙박한 날 기준)"""
+    prices, settings = load_prices(), load_settings()
+    with _lock:
+        lo, hi = db().execute("SELECT MIN(checkin), MAX(checkout) FROM reservations "
+                              "WHERE status IN ('confirmed','cancelled')").fetchone()
+    this = date.today().year
+    y0, y1 = (int(lo[:4]), max(this, int(hi[:4]))) if lo else (this, this)
+    rows = _sales_source_rows(date(y0, 1, 1), date(y1 + 1, 1, 1), source)
+    catalog = _room_catalog(prices, settings, {r['room_id'] for r in rows})
+    sel = {c['id']: c for c in catalog if (not group or c['group'] == group) and (not room or c['id'] == room)}
+    rows = [r for r in rows if r['room_id'] in sel]
+    out = []
+    for y in range(y0, y1 + 1):
+        ys, ye = date(y, 1, 1), date(y + 1, 1, 1)
+        got = _room_metrics(rows, ys, ye)
+        t = _finish(_sum_metrics([dict(got.get(rid, dict.fromkeys(SALES_KEYS, 0)), avail=c['units'] * (ye - ys).days)
+                                  for rid, c in sel.items()]), 0)
+        t['year'] = y
+        t['groups'] = {g: sum(m['sales'] for rid, m in got.items() if sel[rid]['group'] == g) for g, _ in ROOM_GROUPS}
+        out.append(t)
+    return {'years': out, 'groups': [{'key': g, 'label': l} for g, l in ROOM_GROUPS]}
 
 
 def room_sales_monthly(year, group='', room='', source=''):
@@ -2824,6 +2848,8 @@ def handle_admin(method, path, query, body):
             return 200, cost_report(int(q('year')))
         if path == '/api/bk/sales/rooms':
             return 200, room_sales(q('from'), q('to'), q('group') or '', q('room') or '', q('source') or '')
+        if path == '/api/bk/sales/rooms/yearly':
+            return 200, room_sales_yearly(q('group') or '', q('room') or '', q('source') or '')
         if path == '/api/bk/sales/rooms/monthly':
             return 200, room_sales_monthly(int(q('year')), q('group') or '', q('room') or '', q('source') or '')
         if path == '/api/bk/monthly':

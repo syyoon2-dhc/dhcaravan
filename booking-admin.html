@@ -408,7 +408,7 @@
     <div class="card rs-filter">
       <div class="toolbar">
         <b>객실별 매출</b>
-        <select id="rs-range"><option value="month">이번 달</option><option value="lastmonth">지난 달</option><option value="year" selected>올해</option><option value="lastyear">작년</option><option value="12m">최근 12개월</option><option value="custom">직접 선택</option></select>
+        <select id="rs-range"><option value="month">이번 달</option><option value="lastmonth">지난 달</option><option value="year" selected>올해</option><option value="lastyear">작년</option><option value="12m">최근 12개월</option><option value="all">전체 기간</option><option value="custom">직접 선택</option></select>
         <button class="btn gray" id="rs-yprev" title="이전 연도">‹</button><select id="rs-year"></select><button class="btn gray" id="rs-ynext" title="다음 연도">›</button>
         <input type="date" id="rs-from"><span>~</span><input type="date" id="rs-to">
         <span class="sep"></span>
@@ -427,6 +427,11 @@
       <div class="card"><h2>객실별 매출 순위 <small>전년 같은 기간 대비</small></h2><div id="rs-rank"></div></div>
       <div class="card"><h2>객실별 매출 비중</h2><div id="rs-donut" class="rs-donut"></div></div>
       <div class="card"><h2>객실별 가동률 <small>판매 / 미판매 박수</small></h2><div id="rs-occ"></div></div>
+    </div>
+    <div class="card">
+      <h2>연도별 추이 <small>전체 기간 · 연도 줄을 누르면 그 연도로 조회합니다 (유형 · 객실 · 유입경로 필터 적용)</small></h2>
+      <div class="tbl-wrap"><table class="list rs-table" id="rs-yearly"></table></div>
+      <p class="hint" style="margin-top:6px">가동률은 지금 객실(객실 마스터) 기준이라, 옛 구역(캠핑존 등)만 있던 해는 낮게 나오거나 '-'로 보입니다.</p>
     </div>
     <div class="card">
       <h2>객실별 상세 <small>객실이나 소계 줄을 누르면 월별 매출을 볼 수 있습니다</small></h2>
@@ -1509,6 +1514,7 @@ function rsRange(v) {
   if (v === 'lastmonth') { const p = shiftMonth(m, -1); return [p + '-01', end(p)]; }
   if (v === 'lastyear') return [`${y - 1}-01-01`, `${y - 1}-12-31`];
   if (v === '12m') return [addDays(TODAY, -364), TODAY];
+  if (v === 'all') return ['2015-01-01', `${y + 1}-12-31`];  // 땡큐캠핑 이관 자료(2015~)부터 받아 둔 예약까지
   return [`${y}-01-01`, `${y}-12-31`];
 }
 const rsQs = () => `group=${$('rs-group').value}&room=${encodeURIComponent($('rs-room').value)}&source=${encodeURIComponent($('rs-source').value)}`;
@@ -1518,6 +1524,7 @@ async function loadRoomSales() {
   const [f, t] = [$('rs-from').value, $('rs-to').value];
   $('rs-year').value = f.slice(5) === '01-01' && t.slice(5) === '12-31' && f.slice(0, 4) === t.slice(0, 4) && $('rs-year').querySelector(`option[value="${f.slice(0, 4)}"]`) ? f.slice(0, 4) : '';
   try { RS = await api(`/api/bk/sales/rooms?from=${$('rs-from').value}&to=${$('rs-to').value}&${rsQs()}`); } catch (e) { toast('⚠️ ' + e.message); return; }
+  loadRoomYearly();
   // 객실마다 유형별 색
   RS.groups.forEach(g => g.rooms.forEach((r, i) => { const c = RS_COLORS[g.key] || RS_COLORS.etc; r.color = c[i % c.length]; }));
   const T = RS.total, P = RS.prev, rooms = RS.groups.flatMap(g => g.rooms);
@@ -1624,6 +1631,25 @@ function rsDonut() {
   return svg + `<div class="rs-legend">${legend}</div>`;
 }
 $('rs-range').onchange = () => { const v = $('rs-range').value; if (v !== 'custom') { const [a, b] = rsRange(v); $('rs-from').value = a; $('rs-to').value = b; loadRoomSales(); } };
+/* 연도별 추이 (필터만 따르고 기간은 전체) — 고른 연도는 굵게 표시 */
+let RS_YEARLY = null;
+async function loadRoomYearly() {
+  try { RS_YEARLY = await api('/api/bk/sales/rooms/yearly?' + rsQs()); } catch (e) { $('rs-yearly').innerHTML = ''; return; }
+  const Y = RS_YEARLY.years.filter(y => y.sales || y.count || y.cancelled), now = +TODAY.slice(0, 4);
+  const gs = RS_YEARLY.groups.filter(g => Y.some(y => y.groups[g.key]));
+  const sel = +$('rs-year').value;
+  const sum = k => Y.reduce((a, y) => a + y[k], 0);
+  $('rs-yearly').innerHTML = `<thead><tr><th>연도</th><th>예약건수</th><th>숙박일수</th>${gs.map(g => `<th>${g.label}</th>`).join('')}<th>최종매출</th><th>할인금액</th><th>실제 입금액</th><th>환불금액</th><th>1박 평균</th><th>가동률</th><th>전년 대비</th></tr></thead><tbody>` +
+    Y.slice().reverse().map(y => { const p = RS_YEARLY.years.find(x => x.year === y.year - 1);
+      return `<tr class="room${y.year === sel ? ' sub' : ''}" data-year="${y.year}"><td class="nm">${y.year}년${y.year === now ? ' <small class="hint">(예약 포함)</small>' : y.year > now ? ' <small class="hint">(선예약)</small>' : ''}</td>
+      <td class="num">${z(y.count)}</td><td class="num">${z(y.nights)}</td>${gs.map(g => `<td class="num">${z(y.groups[g.key])}</td>`).join('')}
+      <td class="num"><b>${won(y.sales)}</b></td><td class="num">${z(y.discount)}</td><td class="num">${z(y.paid)}</td><td class="num">${z(y.refund)}</td>
+      <td class="num">${z(y.adr)}</td><td class="num">${y.occ_nights ? rsPct(y.occ) : '<span class="zero">-</span>'}</td><td class="num">${p ? rsYoy(y.sales, p.sales) : ''}</td></tr>`; }).join('') +
+    `<tr class="grand"><td class="nm">전체 기간</td><td class="num">${won(sum('count'))}</td><td class="num">${won(sum('nights'))}</td>${gs.map(g => `<td class="num">${won(Y.reduce((a, y) => a + y.groups[g.key], 0))}</td>`).join('')}
+      <td class="num">${won(sum('sales'))}</td><td class="num">${won(sum('discount'))}</td><td class="num">${won(sum('paid'))}</td><td class="num">${won(sum('refund'))}</td>
+      <td class="num">${sum('nights') ? won(Math.round(sum('sales') / sum('nights'))) : '-'}</td><td></td><td></td></tr></tbody>`;
+}
+$('rs-yearly').addEventListener('click', e => { const tr = e.target.closest('tr[data-year]'); if (tr) { e.stopPropagation(); rsSetYear(+tr.dataset.year); } });
 function rsSetYear(y) {
   const now = +TODAY.slice(0, 4);
   $('rs-from').value = `${y}-01-01`; $('rs-to').value = `${y}-12-31`;
