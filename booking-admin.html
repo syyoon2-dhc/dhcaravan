@@ -409,6 +409,7 @@
       <div class="toolbar">
         <b>객실별 매출</b>
         <select id="rs-range"><option value="month">이번 달</option><option value="lastmonth">지난 달</option><option value="year" selected>올해</option><option value="lastyear">작년</option><option value="12m">최근 12개월</option><option value="custom">직접 선택</option></select>
+        <button class="btn gray" id="rs-yprev" title="이전 연도">‹</button><select id="rs-year"></select><button class="btn gray" id="rs-ynext" title="다음 연도">›</button>
         <input type="date" id="rs-from"><span>~</span><input type="date" id="rs-to">
         <span class="sep"></span>
         <select id="rs-group"><option value="">전체 유형</option><option value="caravan">카라반</option><option value="pension">펜션</option><option value="deck">데크존</option><option value="etc">기타</option></select>
@@ -1513,6 +1514,9 @@ function rsRange(v) {
 const rsQs = () => `group=${$('rs-group').value}&room=${encodeURIComponent($('rs-room').value)}&source=${encodeURIComponent($('rs-source').value)}`;
 async function loadRoomSales() {
   if (!$('rs-from').value) { const [a, b] = rsRange($('rs-range').value); $('rs-from').value = a; $('rs-to').value = b; }
+  // 기간이 1/1~12/31 이면 연도 선택칸에 그 연도 표시
+  const [f, t] = [$('rs-from').value, $('rs-to').value];
+  $('rs-year').value = f.slice(5) === '01-01' && t.slice(5) === '12-31' && f.slice(0, 4) === t.slice(0, 4) && $('rs-year').querySelector(`option[value="${f.slice(0, 4)}"]`) ? f.slice(0, 4) : '';
   try { RS = await api(`/api/bk/sales/rooms?from=${$('rs-from').value}&to=${$('rs-to').value}&${rsQs()}`); } catch (e) { toast('⚠️ ' + e.message); return; }
   // 객실마다 유형별 색
   RS.groups.forEach(g => g.rooms.forEach((r, i) => { const c = RS_COLORS[g.key] || RS_COLORS.etc; r.color = c[i % c.length]; }));
@@ -1620,6 +1624,17 @@ function rsDonut() {
   return svg + `<div class="rs-legend">${legend}</div>`;
 }
 $('rs-range').onchange = () => { const v = $('rs-range').value; if (v !== 'custom') { const [a, b] = rsRange(v); $('rs-from').value = a; $('rs-to').value = b; loadRoomSales(); } };
+function rsSetYear(y) {
+  const now = +TODAY.slice(0, 4);
+  $('rs-from').value = `${y}-01-01`; $('rs-to').value = `${y}-12-31`;
+  $('rs-range').value = y === now ? 'year' : y === now - 1 ? 'lastyear' : 'custom';
+  loadRoomSales();
+}
+$('rs-year').onchange = () => { if ($('rs-year').value) rsSetYear(+$('rs-year').value); };
+[['rs-yprev', -1], ['rs-ynext', 1]].forEach(([id, d]) => $(id).onclick = () => {
+  const y = (+$('rs-year').value || +$('rs-from').value.slice(0, 4)) + d;
+  if ($('rs-year').querySelector(`option[value="${y}"]`)) rsSetYear(y);
+});
 ['rs-from', 'rs-to'].forEach(id => $(id).onchange = () => { $('rs-range').value = 'custom'; if ($('rs-from').value && $('rs-to').value) loadRoomSales(); });
 ['rs-group', 'rs-room', 'rs-source'].forEach(id => $(id).onchange = loadRoomSales);
 $('tab-sroom').addEventListener('click', e => {
@@ -2363,7 +2378,8 @@ async function init() {
   document.querySelectorAll('.year-sel').forEach(s => { s.innerHTML = years.map(v => `<option value="${v}" ${v === y ? 'selected' : ''}>${v}년도</option>`).join(''); });
   $('sd-month').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i + 1 === +TODAY.slice(5, 7) ? 'selected' : ''}>${i + 1}월</option>`).join('');
   document.querySelectorAll('.room-filter').forEach(s => { s.innerHTML = '<option value="">전체 객실</option>' + META.rooms.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join(''); });
-  $('rs-source').innerHTML = '<option value="">전체 유입경로</option>' + META.sources.map(s => `<option>${esc(s)}</option>`).join('');
+  $('rs-year').innerHTML = '<option value="">연도 선택</option>' + years.map(v => `<option value="${v}">${v}년</option>`).join('');
+  $('rs-source').innerHTML ='<option value="">전체 유입경로</option>' + META.sources.map(s => `<option>${esc(s)}</option>`).join('');
   document.querySelectorAll('.pay-filter').forEach(s => { s.innerHTML = '<option value="">결제구분</option>' + META.payMethods.map(p => `<option>${p}</option>`).join(''); });
   $('cu-cat').innerHTML = '<option value="">전체 분류</option>' + (META.settings.customerCategories || []).map(c => `<option>${esc(c)}</option>`).join('');
   $('o-filter').innerHTML = '<option value="">전체 추가상품</option>' + META.options.map(o => `<option>${esc(o.name)} ${esc(o.detail)}</option>`).join('');
