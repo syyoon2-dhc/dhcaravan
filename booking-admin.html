@@ -72,6 +72,56 @@
   .vs-src .bar i { display:block; height:100%; background:var(--blue); border-radius:4px; }
   .vs-src .n { text-align:right; font-variant-numeric:tabular-nums; color:var(--ink); font-weight:700; }
   .tile .v small { font-size:12.5px; font-weight:600; color:var(--gray); }
+  /* 객실별 매출 */
+  .rs-filter .toolbar { margin-bottom:4px; }
+  .rs-check { font-size:12.5px; font-weight:700; padding:4px 10px; border-radius:50px; }
+  .rs-check.ok { background:var(--ok-bg); color:var(--ok-tx); } .rs-check.bad { background:#fdeaea; color:var(--red); }
+  .rs-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+  .rs-kpi { background:#fff; border-radius:12px; padding:14px 16px; box-shadow:0 2px 10px rgba(13,60,97,.06); border-top:3px solid var(--blue-deep); }
+  .rs-kpi .lb { font-size:12.5px; color:var(--gray); font-weight:700; }
+  .rs-kpi .v { font-size:24px; font-weight:800; margin:4px 0 2px; font-variant-numeric:tabular-nums; letter-spacing:-.5px; color:#0b2742; }
+  .rs-kpi .v small { font-size:13px; font-weight:600; color:var(--gray); margin-left:1px; }
+  .rs-kpi .sub { font-size:11.5px; color:var(--muted); line-height:1.5; }
+  .rs-kpi.warn { border-top-color:#e0a43a; } .rs-kpi.red { border-top-color:var(--red); } .rs-kpi.ok { border-top-color:var(--ok-bd); }
+  .up { color:#1f8a5b; font-weight:700; } .down { color:#d64545; font-weight:700; }
+  .rs-groupsum { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+  .rs-gs { padding:10px 14px; border-radius:10px; background:#f4f8fb; cursor:pointer; border:1.5px solid transparent; }
+  .rs-gs:hover { border-color:var(--blue); }
+  .rs-gs .lb { font-size:13px; color:var(--gray); font-weight:700; } .rs-gs .lb i { font-style:normal; display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; }
+  .rs-gs .v { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; color:#0b2742; }
+  .rs-gs .sub { font-size:11.5px; color:var(--muted); }
+  .rs-gs.total { background:#0b2742; } .rs-gs.total .lb, .rs-gs.total .sub { color:#b9cbe0; } .rs-gs.total .v { color:#fff; font-size:24px; }
+  .rs-grid { display:grid; grid-template-columns:1.2fr 1fr 1.2fr; gap:12px; }
+  .rs-grid .card { margin-bottom:12px; }
+  .rs-bar { display:grid; grid-template-columns:92px 1fr 118px; gap:8px; align-items:center; font-size:13px; margin:7px 0; cursor:pointer; }
+  .rs-bar .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .rs-bar .track { height:16px; background:#eef3f7; border-radius:4px; overflow:hidden; display:flex; }
+  .rs-bar .track i { display:block; height:100%; }
+  .rs-bar .n { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
+  .rs-bar .n small { font-weight:600; margin-left:3px; }
+  .rs-donut { display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .rs-donut svg { width:170px; height:170px; flex:none; }
+  .rs-legend { font-size:12.5px; line-height:1.85; min-width:150px; }
+  .rs-legend div { display:flex; gap:6px; align-items:center; } .rs-legend i { width:10px; height:10px; border-radius:2px; flex:none; }
+  .rs-legend b { margin-left:auto; padding-left:8px; font-variant-numeric:tabular-nums; }
+  .rs-legend .g { font-weight:800; color:var(--ink); margin-top:4px; }
+  .rs-table td, .rs-table th { white-space:nowrap; }
+  .rs-table tr.room { cursor:pointer; } .rs-table tr.room:hover td { background:#f2f8fc; }
+  .rs-table tr.sub td { background:#eaf2f8; font-weight:800; cursor:pointer; }
+  .rs-table tr.grand td { background:#0b2742; color:#fff; font-weight:800; }
+  .rs-table tr.grand td .zero, .rs-table tr.grand td small { color:#b9cbe0; }
+  .rs-table td.nm { font-weight:600; } .rs-table td b { font-size:inherit; }
+  .rs-mchart { display:flex; align-items:flex-end; gap:6px; height:180px; border-bottom:1px solid var(--line); padding-top:18px; margin:6px 0 4px; }
+  .rs-mchart .c { flex:1; height:100%; display:flex; align-items:flex-end; justify-content:center; gap:2px; position:relative; }
+  .rs-mchart .c i { width:42%; max-width:16px; border-radius:3px 3px 0 0; display:block; }
+  .rs-mchart .c i.t { background:var(--blue-deep); } .rs-mchart .c i.l { background:#b9cfe0; }
+  .rs-maxis { display:flex; gap:6px; font-size:11px; color:var(--gray); } .rs-maxis span { flex:1; text-align:center; }
+  .rs-ins { padding-left:18px; line-height:1.7; font-size:13.5px; } .rs-ins li { margin:3px 0; } .rs-ins li.warn { color:var(--red); }
+  .rs-ins a { color:var(--blue); cursor:pointer; text-decoration:underline; }
+  .modal-box.wide { max-width:980px; }
+  @media (max-width:1100px) { .rs-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } .rs-grid { grid-template-columns:1fr 1fr; } }
+  @media (max-width:640px) { .rs-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; } .rs-kpi { padding:10px 12px; } .rs-kpi .v { font-size:19px; }
+    .rs-grid { grid-template-columns:1fr; } .rs-bar { grid-template-columns:74px 1fr 104px; font-size:12px; } }
 
   /* 표 */
   .tbl-wrap { overflow-x:auto; }
@@ -354,6 +404,42 @@
   </section>
 
   <!-- ======================= 매출관리 ======================= -->
+  <section id="tab-sroom" hidden>
+    <div class="card rs-filter">
+      <div class="toolbar">
+        <b>객실별 매출</b>
+        <select id="rs-range"><option value="month">이번 달</option><option value="lastmonth">지난 달</option><option value="year" selected>올해</option><option value="lastyear">작년</option><option value="12m">최근 12개월</option><option value="custom">직접 선택</option></select>
+        <input type="date" id="rs-from"><span>~</span><input type="date" id="rs-to">
+        <span class="sep"></span>
+        <select id="rs-group"><option value="">전체 유형</option><option value="caravan">카라반</option><option value="pension">펜션</option><option value="deck">데크존</option><option value="etc">기타</option></select>
+        <select id="rs-room" class="room-filter"></select>
+        <select id="rs-source"></select>
+        <span class="grow"></span>
+        <span id="rs-check" class="rs-check"></span>
+      </div>
+      <p class="hint" id="rs-period"></p>
+    </div>
+    <div class="rs-kpis" id="rs-kpis"></div>
+    <div class="card"><div class="rs-groupsum" id="rs-groupsum"></div></div>
+    <div class="card"><h2>핵심 진단 <small>선택한 기간 · 필터 기준으로 자동 계산</small></h2><ul class="rs-ins" id="rs-ins"></ul></div>
+    <div class="rs-grid">
+      <div class="card"><h2>객실별 매출 순위 <small>전년 같은 기간 대비</small></h2><div id="rs-rank"></div></div>
+      <div class="card"><h2>객실별 매출 비중</h2><div id="rs-donut" class="rs-donut"></div></div>
+      <div class="card"><h2>객실별 가동률 <small>판매 / 미판매 박수</small></h2><div id="rs-occ"></div></div>
+    </div>
+    <div class="card">
+      <h2>객실별 상세 <small>객실이나 소계 줄을 누르면 월별 매출을 볼 수 있습니다</small></h2>
+      <div class="tbl-wrap"><table class="list rs-table" id="rs-table"></table></div>
+      <p class="hint" style="margin-top:10px">
+        · <b>숙박한 날 기준</b> — 2박 예약이 월말에 걸치면 금액을 1박씩 나눠 각 달에 잡습니다. 한 예약은 한 객실 줄에만 들어가 객실 합 = 소계 합 = 전체 합계입니다.<br>
+        · 최종매출 = 확정 예약의 결제금액 (취소 예약 제외) · 정상요금 = 최종매출 + 할인금액 · 할인금액 = 임시요금 할인 + 관리자가 결제금액을 낮춘 금액<br>
+        · 실제 입금액 = 이 숙박 예약에 들어온 돈 (취소 예약 포함) · 미수금 = 확정 예약의 결제금액 − 입금액 · 환불금액 = 취소 예약의 환불액 · 순매출 = 최종매출 + 취소 위약금(입금 − 환불)<br>
+        · 가동률 = 판매 박수 ÷ (객실 수 × 기간 일수). 입금대기 예약은 매출에 넣지 않고 위 카드에 따로 표시합니다.<br>
+        · 임시요금 할인은 2026년 12월 이후 새 예약부터 기록됩니다 (이전 예약은 관리자 할인만 반영).
+      </p>
+    </div>
+  </section>
+
   <section id="tab-smonth" hidden>
     <div class="card">
       <div class="toolbar">
@@ -775,7 +861,7 @@ $('logout-btn').onclick = () => { TOKEN = ''; sessionStorage.removeItem('dhc_tok
 /* ---------- 메뉴 (땡큐캠핑 관리자와 같은 구성) ---------- */
 const MENUS = [
   { key: 'rsv', label: '예약관리', tabs: [['cal', '예약현황'], ['pay', '입금현황'], ['refund', '환불현황'], ['cancel', '취소현황'], ['monthly', '월별현황'], ['opts', '추가신청현황']] },
-  { key: 'sales', label: '매출관리', tabs: [['smonth', '월별매출현황'], ['sday', '일별매출현황'], ['scal', '예약정산달력'], ['scost', '비용·정산자료'], ['skpi', '운영지표']] },
+  { key: 'sales', label: '매출관리', tabs: [['sroom', '객실별 매출'], ['smonth', '월별매출현황'], ['sday', '일별매출현황'], ['scal', '예약정산달력'], ['scost', '비용·정산자료'], ['skpi', '운영지표']] },
   { key: 'cust', label: '고객관리', tabs: [['cust:all', '전체고객'], ['cust:blocked', '예약불가그룹'], ['cust:deleted', '삭제고객']] },
   { key: 'camp', label: '캠핑장관리', tabs: [['rules', '예약정보설정'], ['special', '임시요금관리'], ['closed', '휴장일관리']] },
   { key: 'ops', label: '운영관리', tabs: [['settings', '환경설정'], ['smsset', '문자발송설정'], ['sms', '문자 발송 · 기록'], ['visits', '방문자 통계']] },
@@ -1408,6 +1494,168 @@ function drawChart(el, data) {
   });
 }
 
+/* ---------- 객실별 매출 (숙박한 날 기준, 객실 → 유형 소계 → 전체 합계) ---------- */
+const RS_COLORS = { caravan: ['#0b2742', '#1d4e7e', '#3a78b0', '#6a9ccc', '#9dbfe0'], pension: ['#0e7c86', '#2ca3a8', '#6cc5c4', '#a5dedb'],
+  deck: ['#d08a1e', '#e8b25c'], etc: ['#7d8a95', '#a6b0b8', '#c9d0d6', '#dfe4e8'] };
+const rsMan = v => Math.abs(v) >= 100000 ? won(Math.round(v / 10000)) + '만' : won(v);
+const rsYoy = (a, b) => b ? (a >= b ? `<span class="up">▲${Math.round((a - b) / b * 100)}%</span>` : `<span class="down">▼${Math.round((b - a) / b * 100)}%</span>`) : (a ? '<span class="hint">신규</span>' : '');
+const rsPct = v => v == null ? '<span class="zero">-</span>' : v + '%';
+const g0 = g => (RS_COLORS[g.key] || RS_COLORS.etc)[0];  // 유형 대표 색
+let RS = null;
+function rsRange(v) {
+  const y = +TODAY.slice(0, 4), m = TODAY.slice(0, 7), end = ym => addDays(shiftMonth(ym, 1) + '-01', -1);
+  if (v === 'month') return [m + '-01', end(m)];
+  if (v === 'lastmonth') { const p = shiftMonth(m, -1); return [p + '-01', end(p)]; }
+  if (v === 'lastyear') return [`${y - 1}-01-01`, `${y - 1}-12-31`];
+  if (v === '12m') return [addDays(TODAY, -364), TODAY];
+  return [`${y}-01-01`, `${y}-12-31`];
+}
+const rsQs = () => `group=${$('rs-group').value}&room=${encodeURIComponent($('rs-room').value)}&source=${encodeURIComponent($('rs-source').value)}`;
+async function loadRoomSales() {
+  if (!$('rs-from').value) { const [a, b] = rsRange($('rs-range').value); $('rs-from').value = a; $('rs-to').value = b; }
+  try { RS = await api(`/api/bk/sales/rooms?from=${$('rs-from').value}&to=${$('rs-to').value}&${rsQs()}`); } catch (e) { toast('⚠️ ' + e.message); return; }
+  // 객실마다 유형별 색
+  RS.groups.forEach(g => g.rooms.forEach((r, i) => { const c = RS_COLORS[g.key] || RS_COLORS.etc; r.color = c[i % c.length]; }));
+  const T = RS.total, P = RS.prev, rooms = RS.groups.flatMap(g => g.rooms);
+  $('rs-period').innerHTML = `숙박일 ${ymd(RS.start)} ~ ${ymd(RS.end)} (${RS.days}일) · 전년 같은 기간 ${ymd(RS.prev_start)} ~ ${ymd(RS.prev_end)}`;
+  const ck = $('rs-check'); ck.className = 'rs-check ' + (RS.check.ok ? 'ok' : 'bad');
+  ck.textContent = RS.check.ok ? '✓ 합계 검증 일치' : `⚠ 합계 불일치 (예약 ${won(RS.check.direct_sales)} / 소계 ${won(RS.check.groups_sales)})`;
+  ck.title = '예약 목록에서 바로 더한 금액 = 객실 합 = 유형 소계 합 = 전체 합계';
+
+  // 핵심 KPI
+  const kpi = (lb, v, unit, sub, cls = '') => `<div class="rs-kpi ${cls}"><div class="lb">${lb}</div><div class="v">${v}<small>${unit}</small></div><div class="sub">${sub}</div></div>`;
+  $('rs-kpis').innerHTML =
+    kpi('총 예약 매출', won(T.sales), '원', `확정 ${won(T.count)}건 · ${won(T.nights)}박 · 전년 ${rsYoy(T.sales, P.sales)}`) +
+    kpi('실제 입금액', won(T.paid), '원', `입금일 기준 기간 중 입금 ${rsMan(RS.cash.paid)}원 (${RS.cash.paid_count}건)`, 'ok') +
+    kpi('미수금', won(T.unpaid), '원', `확정 예약의 남은 금액${RS.pending.count ? ` · 입금대기 ${RS.pending.count}건 ${rsMan(RS.pending.amount)}원 별도` : ''}`, T.unpaid ? 'warn' : '') +
+    kpi('환불 금액', won(T.refund), '원', `취소 ${won(T.cancelled)}건 · 기간 중 환불완료 ${rsMan(RS.cash.refund)}원`, T.refund ? 'red' : '') +
+    kpi('순매출', won(T.net), '원', `최종매출 + 위약금 ${rsMan(T.penalty)}원 · 할인 ${rsMan(T.discount)}원${T.normal ? ` (${(T.discount / T.normal * 100).toFixed(1)}%)` : ''}`) +
+    kpi('객실 가동률', T.occ == null ? '-' : T.occ, T.occ == null ? '' : '%', `전년 ${rsPct(P.occ)} · 1박 평균 ${rsMan(T.adr)}원`);
+
+  // 카라반 / 펜션 / … / 전체 한눈에
+  $('rs-groupsum').innerHTML = RS.groups.map(g => `<div class="rs-gs" data-g="${g.key}"><div class="lb"><i style="background:${g0(g)}"></i>${g.label} ${g.rooms.length}개 객실</div>
+      <div class="v">${won(g.sum.sales)}<small style="font-size:13px"> 원</small></div><div class="sub">${g.sum.share}% · ${won(g.sum.count)}건 · ${won(g.sum.nights)}박 · 전년 ${rsYoy(g.sum.sales, g.sum.prev_sales)}</div></div>`).join('') +
+    `<div class="rs-gs total" data-g=""><div class="lb">동해카라반펜션 전체</div><div class="v">${won(T.sales)}<small style="font-size:13px"> 원</small></div><div class="sub">${won(T.count)}건 · ${won(T.nights)}박 · 가동률 ${T.occ ?? '-'}%</div></div>`;
+
+  $('rs-ins').innerHTML = rsInsights(T, P, rooms).map(([t, warn]) => `<li class="${warn ? 'warn' : ''}">${t}</li>`).join('') || '<li class="hint">이 기간 확정 예약이 없습니다</li>';
+
+  // 그래프 1. 매출 순위
+  const ranked = rooms.filter(r => r.sales || r.prev_sales).sort((a, b) => b.sales - a.sales);
+  const maxS = Math.max(1, ...ranked.map(r => Math.max(r.sales, r.prev_sales)));
+  $('rs-rank').innerHTML = ranked.length ? ranked.map(r => `<div class="rs-bar" data-room="${esc(r.id)}" title="전년 ${won(r.prev_sales)}원"><span class="nm">${esc(r.name)}</span>
+      <span class="track"><i style="width:${r.sales / maxS * 100}%;background:${r.color}"></i></span><span class="n">${rsMan(r.sales)}<small>${rsYoy(r.sales, r.prev_sales)}</small></span></div>`).join('')
+    : '<p class="hint">이 기간 매출이 없습니다</p>';
+
+  // 그래프 2. 매출 비중 도넛 (안쪽 원 = 유형, 바깥 원 = 객실)
+  $('rs-donut').innerHTML = T.sales ? rsDonut() : '<p class="hint">이 기간 매출이 없습니다</p>';
+
+  // 그래프 3. 가동률 (판매 / 미판매 박수)
+  const occRooms = rooms.filter(r => r.avail);
+  $('rs-occ').innerHTML = occRooms.map(r => `<div class="rs-bar" data-room="${esc(r.id)}" title="판매 ${r.nights}박 · 미판매 ${r.avail - r.nights}박 / 판매 가능 ${r.avail}박"><span class="nm">${esc(r.name)}</span>
+      <span class="track"><i style="width:${Math.min(100, r.occ)}%;background:${r.color}"></i></span><span class="n">${r.occ}%<small class="hint">${r.nights}/${r.avail}박</small></span></div>`).join('') || '<p class="hint">판매 가능 객실이 없습니다</p>';
+
+  // 상세 표: 객실 줄 → 유형 소계 → 전체 합계
+  const cols = [['count', '예약건수', '건'], ['nights', '숙박일수', '박'], ['normal', '정상요금'], ['discount', '할인금액'], ['sales', '최종매출'], ['refund', '환불금액'],
+    ['paid', '실제 입금액'], ['unpaid', '미수금'], ['adr', '평균 판매단가'], ['share', '매출 비중'], ['occ', '가동률'], ['prev_sales', '전년 매출']];
+  const cell = (m, [k]) => k === 'share' ? m.share + '%' : k === 'occ' ? rsPct(m.occ) : k === 'sales' ? `<b>${won(m.sales)}</b>` :
+    k === 'prev_sales' ? `${z(m.prev_sales)} ${rsYoy(m.sales, m.prev_sales)}` : z(m[k]);
+  const line = (cls, attrs, name, m) => `<tr class="${cls}" ${attrs}><td class="nm">${name}</td>${cols.map(c => `<td class="num">${cell(m, c)}</td>`).join('')}</tr>`;
+  $('rs-table').innerHTML = `<thead><tr><th>객실명</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>` +
+    RS.groups.map(g => g.rooms.map(r => line('room', `data-room="${esc(r.id)}"`, `<i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${r.color};margin-right:6px"></i>${esc(r.name)}`, r)).join('') +
+      line('sub', `data-g="${g.key}"`, `${g.label} 합계 <small>(${g.rooms.length}개 객실)</small>`, g.sum)).join('') +
+    line('grand', 'data-g=""', '동해카라반펜션 전체', T) + '</tbody>';
+}
+/* 데이터에서 바로 읽히는 것 — 숫자는 모두 지금 조회 결과에서 계산 (고정 문구 없음) */
+function rsInsights(T, P, rooms) {
+  const out = [], pc = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+  const ud = v => v == null ? '' : v >= 0 ? `<span class="up">▲${v}%</span>` : `<span class="down">▼${-v}%</span>`;
+  if (!T.count && !RS.zero_count) return out;
+  const ds = pc(T.sales, P.sales), dc = pc(T.count, P.count), da = pc(T.adr, P.adr);
+  if (P.sales) {
+    let why = '';
+    if (ds < 0 && dc != null && ds < dc - 5) why = ' — 예약건수보다 매출이 더 줄어 <b>박당 단가 하락</b>이 원인입니다';
+    else if (ds > 0 && dc != null && ds > dc + 5) why = ' — 예약건수보다 매출이 더 늘어 <b>박당 단가 상승</b> 효과입니다';
+    out.push([`최종매출 <b>${rsMan(T.sales)}원</b>, 전년 같은 기간 대비 ${ud(ds)} (예약건수 ${ud(dc)}, 1박 평균 ${rsMan(T.adr)}원 ${ud(da)})${why}.`]);
+  }
+  if (T.normal) {
+    const r = T.discount / T.normal * 100, pr = P.normal ? P.discount / P.normal * 100 : 0;
+    if (T.discount) out.push([`할인금액 <b>${rsMan(T.discount)}원</b> = 정상요금의 <b>${r.toFixed(1)}%</b>` + (P.normal ? ` (전년 ${pr.toFixed(1)}%, ${rsMan(P.discount)}원)` : '') +
+      (pr && r > pr * 2 ? ' — 할인 비중이 크게 늘었습니다' : '') + '.']);
+  }
+  const occ = rooms.filter(r => r.avail).sort((a, b) => b.occ - a.occ);
+  if (occ.length > 1) out.push([`가동률 전체 <b>${T.occ ?? '-'}%</b> — 가장 높은 객실 ${esc(occ[0].name)} ${occ[0].occ}%, 가장 낮은 객실 ${esc(occ.at(-1).name)} ${occ.at(-1).occ}%.`]);
+  const moved = rooms.filter(r => r.prev_sales && r.sales !== r.prev_sales).map(r => ({ r, p: pc(r.sales, r.prev_sales) })).sort((a, b) => b.p - a.p);
+  if (moved.length > 1) out.push([`전년 대비 가장 많이 늘어난 객실 ${esc(moved[0].r.name)} ${ud(moved[0].p)}, 가장 많이 줄어든 객실 ${esc(moved.at(-1).r.name)} ${ud(moved.at(-1).p)}.`]);
+  const w = RS.weekday, wt = w.mid + w.fri + w.sat + w.sun;
+  if (wt >= 10) out.push([`숙박한 밤의 <b>${Math.round(w.sat / wt * 100)}%가 토요일</b>, 금 ${Math.round(w.fri / wt * 100)}% · 일 ${Math.round(w.sun / wt * 100)}% · 월~목 ${Math.round(w.mid / wt * 100)}%` +
+    (w.mid / wt < 0.3 ? ' — 평일이 가장 큰 빈 객실입니다 (평일 할인 · 연박 혜택 검토)' : '') + '.']);
+  const src = Object.entries(RS.sources).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (src.length && T.sales) out.push([`유입경로: ${src.map(([k, v]) => `${esc(k)} ${Math.round(v / T.sales * 100)}%`).join(' · ')}.`]);
+  if (T.unpaid) out.push([`확정 예약 중 아직 못 받은 돈(미수금) <b>${won(T.unpaid)}원</b> — [입금현황]에서 확인하세요.`, true]);
+  if (RS.zero_count) out.push([`<b>결제금액 0원으로 확정된 예약 ${RS.zero_count}건</b> — 금액 입력이 빠졌는지 확인하세요: ` +
+    RS.zero.map(z => `<a data-rid="${z.id}">${esc(z.room)} ${fmt(z.checkin)} ${esc(z.name)}</a>`).join(', ') + (RS.zero_count > RS.zero.length ? ' 외' : ''), true]);
+  return out;
+}
+$('rs-ins').addEventListener('click', e => { const a = e.target.closest('a[data-rid]'); if (a) { e.stopPropagation(); openDetail(+a.dataset.rid); } });
+function rsDonut() {
+  const T = RS.total.sales, R = 80, cx = 85, cy = 85;
+  const arc = (a0, a1, r0, r1) => {  // 도넛 조각 (각도는 0~1)
+    if (a1 - a0 >= 0.9999) a1 = a0 + 0.9999;
+    const p = (a, r) => [cx + r * Math.sin(a * 2 * Math.PI), cy - r * Math.cos(a * 2 * Math.PI)].map(v => v.toFixed(2)).join(' ');
+    const big = a1 - a0 > 0.5 ? 1 : 0;
+    return `M${p(a0, r1)} A${r1} ${r1} 0 ${big} 1 ${p(a1, r1)} L${p(a1, r0)} A${r0} ${r0} 0 ${big} 0 ${p(a0, r0)} Z`;
+  };
+  let a = 0, inner = '', outer = '';
+  RS.groups.forEach(g => {
+    if (!g.sum.sales) return;
+    const ga = a;
+    g.rooms.forEach(r => { if (!r.sales) return; const b = a + r.sales / T;
+      outer += `<path d="${arc(a, b, 58, R)}" fill="${r.color}" stroke="#fff" stroke-width="1.5"><title>${esc(r.name)} ${won(r.sales)}원 (${r.share}%)</title></path>`; a = b; });
+    inner += `<path d="${arc(ga, a, 40, 56)}" fill="${g0(g)}" opacity=".35"><title>${g.label} ${won(g.sum.sales)}원 (${g.sum.share}%)</title></path>`;
+  });
+  const svg = `<svg viewBox="0 0 170 170">${inner}${outer}<text x="85" y="81" text-anchor="middle" font-size="11" fill="#5f7382">전체 매출</text>
+    <text x="85" y="99" text-anchor="middle" font-size="15" font-weight="800" fill="#0b2742">${rsMan(T)}</text></svg>`;
+  const legend = RS.groups.filter(g => g.sum.sales).map(g => `<div class="g">${g.label}<b>${g.sum.share}%</b></div>` +
+    g.rooms.filter(r => r.sales).map(r => `<div><i style="background:${r.color}"></i>${esc(r.name)}<b>${r.share}%</b></div>`).join('')).join('');
+  return svg + `<div class="rs-legend">${legend}</div>`;
+}
+$('rs-range').onchange = () => { const v = $('rs-range').value; if (v !== 'custom') { const [a, b] = rsRange(v); $('rs-from').value = a; $('rs-to').value = b; loadRoomSales(); } };
+['rs-from', 'rs-to'].forEach(id => $(id).onchange = () => { $('rs-range').value = 'custom'; if ($('rs-from').value && $('rs-to').value) loadRoomSales(); });
+['rs-group', 'rs-room', 'rs-source'].forEach(id => $(id).onchange = loadRoomSales);
+$('tab-sroom').addEventListener('click', e => {
+  const el = e.target.closest('[data-room],[data-g]'); if (!el || !RS) return;
+  if (el.dataset.room !== undefined) openRoomMonthly({ room: el.dataset.room });
+  else if (el.dataset.g) openRoomMonthly({ group: el.dataset.g });
+  else openRoomMonthly({ group: $('rs-group').value, room: $('rs-room').value });  // 전체 = 지금 필터 그대로
+});
+
+/* 객실(또는 유형 · 전체) 클릭 → 월별 매출 · 예약건수 · 입금액, 작년과 비교 */
+async function openRoomMonthly(sel, year) {
+  year = year || +RS.end.slice(0, 4);
+  const qs = `year=${year}&group=${sel.group || ''}&room=${encodeURIComponent(sel.room || '')}&source=${encodeURIComponent($('rs-source').value)}`;
+  let d;
+  try { d = await api('/api/bk/sales/rooms/monthly?' + qs); } catch (e) { toast('⚠️ ' + e.message); return; }
+  const M = d.months, max = Math.max(1, ...M.map(m => Math.max(m.this.sales, m.last.sales)));
+  const sum = (k, w = 'this') => M.reduce((a, m) => a + m[w][k], 0);
+  const yearOpts = Array.from({ length: +TODAY.slice(0, 4) + 2 - 2016 }, (_, i) => +TODAY.slice(0, 4) + 1 - i);
+  box.classList.add('wide');
+  box.innerHTML = `<button class="modal-x" style="position:absolute;right:14px;top:12px;border:0;background:none;font-size:22px;cursor:pointer">✕</button>
+    <h3>${esc(d.name || '전체')} 월별 매출 <select id="rm-year" style="font-size:13px;margin-left:6px">${yearOpts.map(y => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></h3>
+    <div class="summary">${year}년 매출 <b class="num-hl">${won(sum('sales'))}원</b> · ${won(sum('count'))}건 · ${won(sum('nights'))}박 · 입금 ${won(sum('paid'))}원
+      <span class="hint">(작년 ${won(sum('sales', 'last'))}원 ${rsYoy(sum('sales'), sum('sales', 'last'))})</span>
+      <span class="hint" style="margin-left:8px"><i style="display:inline-block;width:10px;height:10px;background:var(--blue-deep);border-radius:2px"></i> ${year}년 <i style="display:inline-block;width:10px;height:10px;background:#b9cfe0;border-radius:2px;margin-left:6px"></i> ${year - 1}년</span></div>
+    <div class="rs-mchart">${M.map(m => `<div class="c" title="${m.month}월 · ${year}년 ${won(m.this.sales)}원 / ${year - 1}년 ${won(m.last.sales)}원"><i class="t" style="height:${m.this.sales / max * 100}%"></i><i class="l" style="height:${m.last.sales / max * 100}%"></i></div>`).join('')}</div>
+    <div class="rs-maxis">${M.map(m => `<span>${m.month}월</span>`).join('')}</div>
+    <div class="tbl-wrap" style="margin-top:12px"><table class="list rs-table"><thead><tr><th>월</th><th>예약건수</th><th>숙박일수</th><th>할인금액</th><th>최종매출</th><th>실제 입금액</th><th>미수금</th><th>환불금액</th><th>가동률</th><th>${year - 1}년 매출</th><th>전년 대비</th></tr></thead><tbody>` +
+    M.map(m => { const t = m.this; return `<tr><td>${m.month}월</td><td class="num">${z(t.count)}</td><td class="num">${z(t.nights)}</td><td class="num">${z(t.discount)}</td><td class="num"><b>${z(t.sales)}</b></td>
+      <td class="num">${z(t.paid)}</td><td class="num">${z(t.unpaid)}</td><td class="num">${z(t.refund)}</td><td class="num">${rsPct(t.occ)}</td><td class="num">${z(m.last.sales)}</td><td class="num">${rsYoy(t.sales, m.last.sales)}</td></tr>`; }).join('') +
+    `</tbody><tfoot><tr><td>합계</td><td class="num">${won(sum('count'))}</td><td class="num">${won(sum('nights'))}</td><td class="num">${won(sum('discount'))}</td><td class="num">${won(sum('sales'))}</td><td class="num">${won(sum('paid'))}</td>
+      <td class="num">${won(sum('unpaid'))}</td><td class="num">${won(sum('refund'))}</td><td></td><td class="num">${won(sum('sales', 'last'))}</td><td class="num">${rsYoy(sum('sales'), sum('sales', 'last'))}</td></tr></tfoot></table></div>
+    <p class="hint" style="margin-top:8px">숙박한 날 기준. 예약건수는 그 달에 하룻밤이라도 묵은 예약 수라 월을 걸친 예약은 두 달에 모두 셉니다 (금액 · 박수는 나눠 잡음).</p>`;
+  modal.hidden = false;
+  $('rm-year').onchange = () => openRoomMonthly(sel, +$('rm-year').value);
+}
+
 /* =============== 고객관리 =============== */
 async function loadCust() {
   let data;
@@ -1608,7 +1856,7 @@ function openBulkSms(ids) {
 
 /* =============== 예약 상세 =============== */
 const modal = $('modal'), box = $('modal-box');
-function closeModal() { modal.hidden = true; }
+function closeModal() { modal.hidden = true; box.classList.remove('wide'); }
 modal.addEventListener('click', e => { if (e.target === modal || e.target.classList.contains('modal-x')) { closeModal(); refresh(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) { closeModal(); refresh(); } });
 
@@ -2104,7 +2352,7 @@ $('a-myip').onclick = async () => {
 
 /* =============== 시작 =============== */
 const LOADERS = { cal: loadCal, pay: loadPay, refund: loadRefund, cancel: loadCancel, monthly: loadMonthly, opts: loadOpts,
-  smonth: loadSalesMonthly, sday: loadSalesDaily, scal: loadSalesCal, scost: loadCost, skpi: loadKpi, cust: loadCust, sms: loadSms,
+  sroom: loadRoomSales, smonth: loadSalesMonthly, sday: loadSalesDaily, scal: loadSalesCal, scost: loadCost, skpi: loadKpi, cust: loadCust, sms: loadSms,
   settings: () => loadSettings('env'), smsset: () => loadSettings('sms'), rules: () => loadSettings('rules'),
   special: loadSpecial, closed: loadClosed, visits: loadVisits };
 async function loadMeta() { META = await api('/api/bk/settings'); }
@@ -2115,6 +2363,7 @@ async function init() {
   document.querySelectorAll('.year-sel').forEach(s => { s.innerHTML = years.map(v => `<option value="${v}" ${v === y ? 'selected' : ''}>${v}년도</option>`).join(''); });
   $('sd-month').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i + 1 === +TODAY.slice(5, 7) ? 'selected' : ''}>${i + 1}월</option>`).join('');
   document.querySelectorAll('.room-filter').forEach(s => { s.innerHTML = '<option value="">전체 객실</option>' + META.rooms.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join(''); });
+  $('rs-source').innerHTML = '<option value="">전체 유입경로</option>' + META.sources.map(s => `<option>${esc(s)}</option>`).join('');
   document.querySelectorAll('.pay-filter').forEach(s => { s.innerHTML = '<option value="">결제구분</option>' + META.payMethods.map(p => `<option>${p}</option>`).join(''); });
   $('cu-cat').innerHTML = '<option value="">전체 분류</option>' + (META.settings.customerCategories || []).map(c => `<option>${esc(c)}</option>`).join('');
   $('o-filter').innerHTML = '<option value="">전체 추가상품</option>' + META.options.map(o => `<option>${esc(o.name)} ${esc(o.detail)}</option>`).join('');

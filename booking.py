@@ -258,6 +258,7 @@ NEW_COLUMNS = {  # 예전 DB 파일에 없는 칸은 자동으로 추가
     'deposit_reminded': 'INTEGER NOT NULL DEFAULT 0',
     'agreed_at': 'TEXT', 'agree_ver': "TEXT NOT NULL DEFAULT ''",
     'no_sms': 'INTEGER NOT NULL DEFAULT 0',  # 1 이면 이 예약은 손님 자동 문자를 보내지 않음 (관리자 등록 시 선택)
+    'list_room_amount': 'INTEGER NOT NULL DEFAULT 0',  # 임시요금(할인) 적용 전 정상 객실요금. 0 = 기록 없음 (2026-12 이전 예약)
 }
 
 PRIVACY_VER = '2026-10-23'  # 예약 화면 동의 문구 · privacy.html 을 고치면 날짜도 바꾸기
@@ -517,7 +518,8 @@ def quote(room_id, checkin, checkout, guests, options=None, prices=None, max_nig
     for k in range(nights_n):
         d = ci + timedelta(days=k)
         p, peak, weekend = night_price(prices, room, d, specials)
-        nights.append({'date': d.isoformat(), 'price': p, 'peak': peak, 'weekend': weekend})
+        nights.append({'date': d.isoformat(), 'price': p, 'peak': peak, 'weekend': weekend,
+                       'list': night_price(prices, room, d)[0]})
     room_amount = sum(n['price'] for n in nights)
     extra_n = max(0, guests - room['std'])
     extra_amount = extra_n * extra_person_fee(room) * nights_n
@@ -540,6 +542,7 @@ def quote(room_id, checkin, checkout, guests, options=None, prices=None, max_nig
         'room_id': room_id, 'room_name': room['name'], 'checkin': ci.isoformat(), 'checkout': co.isoformat(),
         'nights': nights, 'guests': guests, 'extra_guests': extra_n,
         'room_amount': room_amount, 'extra_amount': extra_amount,
+        'list_room_amount': sum(n['list'] for n in nights),
         'options': chosen, 'option_amount': option_amount,
         'total': room_amount + extra_amount + option_amount,
     }
@@ -677,10 +680,10 @@ def _insert(q, status, source, deadline, name, phone, request, memo, total, paid
     cur = db().execute(
         'INSERT INTO reservations (code, group_code, room_id, checkin, checkout, guests, name, phone, request, memo, '
         'options, room_amount, extra_amount, option_amount, total, paid, status, source, deadline, pay_method, '
-        'paid_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        'paid_at, list_room_amount, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         (code, group_code, q['room_id'], q['checkin'], q['checkout'], q['guests'], name, phone, request, memo,
          json.dumps(q['options'], ensure_ascii=False), q['room_amount'], q['extra_amount'], q['option_amount'],
-         total, paid, status, source, deadline, pay_method, ts if paid else None, ts, ts))
+         total, paid, status, source, deadline, pay_method, ts if paid else None, q.get('list_room_amount', 0), ts, ts))
     if phone:
         db().execute('INSERT OR IGNORE INTO customers (phone, name, created_at) VALUES (?,?,?)', (phone, name, ts))
     return cur.lastrowid
@@ -869,7 +872,7 @@ def create_reservation(data):
 
     def block_quote(room_id):
         bq = quote(room_id, data.get('checkin'), data.get('checkout'), 1, [], prices)
-        bq.update(room_amount=0, extra_amount=0, option_amount=0, total=0, options=[], guests=0)
+        bq.update(room_amount=0, extra_amount=0, option_amount=0, total=0, options=[], guests=0, list_room_amount=0)
         return bq
 
     if status == 'block':
@@ -960,6 +963,7 @@ def update_reservation(rid, data):
                 raise BookingError('변경하려는 날짜에 이미 다른 예약이 있습니다')
         if moved:
             new['reminded'] = 0
+            new['list_room_amount'] = 0  # 객실 · 날짜가 바뀌면 처음 정상요금은 맞지 않으므로 '기록 없음'으로
         if not new:
             return r
         new['updated_at'] = now_str()
@@ -2383,6 +2387,202 @@ def cost_report(year):
 
 
 # ──────────────────────────────────────────────
+#  객실별 매출 통합분석 (매출관리 → 객실별 매출)
+#  기준: 숙박한 날. 예약 금액을 1박씩 나눠 조회 기간에 든 박수만큼만 잡음 (월말에 걸친 예약도 정확히 나뉨)
+#  한 예약(id)은 한 객실 한 줄에만 들어가므로 객실 합 = 유형 소계 합 = 전체 합계 (이중 집계 없음)
+# ──────────────────────────────────────────────
+ROOM_GROUPS = (('caravan', '카라반'), ('pension', '펜션'), ('deck', '데크존'), ('etc', '기타'))
+SALES_KEYS = ('count', 'nights', 'normal', 'discount', 'sales', 'paid', 'unpaid', 'refund', 'penalty', 'cancelled')
+
+
+def _year_back(d):
+    try:
+        return d.replace(year=d.year - 1)
+    except ValueError:  # 2/29
+        return d.replace(year=d.year - 1, day=28)
+
+
+def _sales_source_rows(start, end, source=''):
+    """start~end(미포함)에 하룻밤이라도 걸친 확정 · 취소 예약"""
+    sql = "SELECT * FROM reservations WHERE status IN ('confirmed','cancelled') AND checkin < ? AND checkout > ?"
+    args = [end.isoformat(), start.isoformat()]
+    if source:
+        sql += ' AND source = ?'
+        args.append(source)
+    with _lock:
+        return [dict(r) for r in db().execute(sql, args).fetchall()]
+
+
+def _room_metrics(rows, start, end):
+    """예약 목록 → 객실별 금액. 금액은 (기간 안 박수 / 전체 박수)만큼 나눠 잡음"""
+    out = {}
+    for r in rows:
+        ci, co = date.fromisoformat(r['checkin']), date.fromisoformat(r['checkout'])
+        n = (co - ci).days
+        k = (min(co, end) - max(ci, start)).days
+        if n < 1 or k < 1:
+            continue
+        part = (lambda v: v) if k == n else (lambda v: round(v * k / n))
+        m = out.setdefault(r['room_id'], dict.fromkeys(SALES_KEYS, 0))
+        if r['status'] == 'confirmed':
+            listed = r['room_amount'] + r['extra_amount'] + r['option_amount']
+            event = max(0, r['list_room_amount'] - r['room_amount']) if r['list_room_amount'] else 0  # 임시요금 할인
+            manual = max(0, listed - r['total']) if listed else 0  # 관리자가 결제금액을 낮춰 잡은 할인
+            sales, disc = part(r['total']), part(event + manual)
+            m['count'] += 1
+            m['nights'] += k
+            m['sales'] += sales
+            m['discount'] += disc
+            m['normal'] += sales + disc
+            m['paid'] += part(r['paid'])
+            m['unpaid'] += part(max(0, r['total'] - r['paid']))
+        else:  # 취소: 매출에서 빼고 받은 돈 · 환불 · 위약금(받은 돈 - 환불)만 따로
+            m['cancelled'] += 1
+            m['paid'] += part(r['paid'])
+            m['refund'] += part(r['refund'])
+            m['penalty'] += part(max(0, r['paid'] - r['refund']))
+    return out
+
+
+def _sum_metrics(items):
+    s = dict.fromkeys(SALES_KEYS, 0)
+    s['avail'] = s['occ_nights'] = 0
+    for it in items:
+        for k in SALES_KEYS:
+            s[k] += it[k]
+        s['avail'] += it.get('avail') or 0
+        s['occ_nights'] += it.get('occ_nights', it['nights'] if it.get('avail') else 0)  # 가동률은 판매 가능 객실의 박수만
+    return s
+
+
+def _finish(m, total_sales):
+    m['net'] = m['sales'] + m['penalty']  # 순매출 = 확정 매출 + 취소 위약금
+    m['adr'] = round(m['sales'] / m['nights']) if m['nights'] else 0  # 1박 평균 판매단가
+    m['share'] = round(m['sales'] / total_sales * 100, 1) if total_sales else 0
+    m['occ'] = round(m.get('occ_nights', m['nights']) / m['avail'] * 100, 1) if m.get('avail') else None
+    return m
+
+
+def _room_catalog(prices, settings, seen_ids):
+    """객실 마스터(prices.json) 순서대로 + 마스터에 없는 옛 객실(땡큐 이관 구역 등)은 '기타'"""
+    known = {r['id'] for r in prices['rooms']}
+    cat = [{'id': r['id'], 'name': r['name'], 'group': r.get('group') if r.get('group') in dict(ROOM_GROUPS) else 'etc',
+            'units': units_of(settings, r['id'])} for r in prices['rooms']]
+    cat += [{'id': rid, 'name': rid, 'group': 'etc', 'units': 0} for rid in sorted(seen_ids - known)]
+    return cat
+
+
+def room_sales(start, end, group='', room='', source=''):
+    """객실별 매출 표 · 유형별 소계 · 전체 합계 · KPI. start~end 는 숙박일(포함), 전년 같은 기간과 비교"""
+    s, e = parse_date(start, '시작일'), parse_date(end, '종료일') + timedelta(days=1)
+    if e <= s:
+        raise BookingError('종료일은 시작일 이후여야 합니다')
+    if (e - s).days > 3700:
+        raise BookingError('조회 기간은 10년 이내로 해 주세요')
+    prices, settings = load_prices(), load_settings()
+    ps, pe = _year_back(s), _year_back(e)
+    rows, prev_rows = _sales_source_rows(s, e, source), _sales_source_rows(ps, pe, source)
+    cur, prev = _room_metrics(rows, s, e), _room_metrics(prev_rows, ps, pe)
+    days = (e - s).days
+    catalog = _room_catalog(prices, settings, set(cur) | set(prev))
+    if group:
+        catalog = [c for c in catalog if c['group'] == group]
+    if room:
+        catalog = [c for c in catalog if c['id'] == room]
+    ids = {c['id'] for c in catalog}
+
+    items = []
+    for c in catalog:
+        m = cur.get(c['id'], dict.fromkeys(SALES_KEYS, 0))
+        if c['group'] == 'etc' and not any(m.values()) and not prev.get(c['id']):
+            continue  # 기록 없는 옛 객실은 숨김
+        m = dict(m, id=c['id'], name=c['name'], group=c['group'], avail=c['units'] * days,
+                 prev_sales=prev.get(c['id'], {}).get('sales', 0))
+        items.append(m)
+    total = _sum_metrics(items)
+    groups = []
+    for g, label in ROOM_GROUPS:
+        g_items = [_finish(it, total['sales']) for it in items if it['group'] == g]
+        if g_items:
+            gs = _finish(_sum_metrics(g_items), total['sales'])
+            gs['prev_sales'] = sum(it['prev_sales'] for it in g_items)
+            groups.append({'key': g, 'label': label, 'rooms': g_items, 'sum': gs})
+    total = _finish(total, total['sales'])
+    total['prev_sales'] = sum(it['prev_sales'] for it in items)
+
+    # 검증: 객실을 거치지 않고 예약 목록에서 바로 더한 값과 객실 · 소계 합계가 같은지
+    direct = _sum_metrics([v for k, v in cur.items() if k in ids])
+    sub = _sum_metrics([g['sum'] for g in groups])
+    check = {'ok': all(direct[k] == total[k] == sub[k] for k in SALES_KEYS),
+             'direct_sales': direct['sales'], 'groups_sales': sub['sales'], 'total_sales': total['sales']}
+
+    # 입금일 기준 (실제로 통장에 들어오고 나간 날) — 위 숙박일 기준 금액과 섞지 않음
+    with _lock:
+        cash_sql = ("SELECT room_id, COUNT(*) n, COALESCE(SUM(paid),0) s FROM reservations WHERE paid > 0 "
+                    "AND status IN ('confirmed','cancelled') AND paid_at >= ? AND paid_at < ?" + (' AND source = ?' if source else '') +
+                    ' GROUP BY room_id')
+        ref_sql = ("SELECT room_id, COUNT(*) n, COALESCE(SUM(refund),0) s FROM reservations WHERE refund_status='done' "
+                   "AND refund_done_at >= ? AND refund_done_at < ?" + (' AND source = ?' if source else '') + ' GROUP BY room_id')
+        args = [s.isoformat(), e.isoformat()] + ([source] if source else [])
+        cash_in = [dict(r) for r in db().execute(cash_sql, args).fetchall() if r['room_id'] in ids]
+        cash_out = [dict(r) for r in db().execute(ref_sql, args).fetchall() if r['room_id'] in ids]
+        pend = db().execute("SELECT room_id, total FROM reservations WHERE status='pending' AND checkin < ? AND checkout > ?"
+                            + (' AND source = ?' if source else ''), [e.isoformat(), s.isoformat()] + ([source] if source else [])).fetchall()
+    pend = [p for p in pend if p['room_id'] in ids]
+
+    # 진단용: 요일별 숙박(밤) · 유입경로별 매출 · 0원으로 확정된 예약
+    names = {c['id']: c['name'] for c in catalog}
+    weekday, by_source, zero = {'mid': 0, 'fri': 0, 'sat': 0, 'sun': 0}, {}, []
+    for r in rows:
+        if r['status'] != 'confirmed' or r['room_id'] not in ids:
+            continue
+        ci, co = date.fromisoformat(r['checkin']), date.fromisoformat(r['checkout'])
+        d, last = max(ci, s), min(co, e)
+        if d >= last:
+            continue
+        k = (last - d).days
+        while d < last:
+            weekday[{4: 'fri', 5: 'sat', 6: 'sun'}.get(d.weekday(), 'mid')] += 1
+            d += timedelta(days=1)
+        by_source[r['source']] = by_source.get(r['source'], 0) + round(r['total'] * k / (co - ci).days)
+        if r['total'] <= 0:
+            zero.append({'id': r['id'], 'code': r['code'], 'room': names.get(r['room_id'], r['room_id']),
+                         'checkin': r['checkin'], 'name': r['name']})
+    prev_total =_finish(_sum_metrics([dict(prev.get(c['id'], dict.fromkeys(SALES_KEYS, 0)), avail=c['units'] * (pe - ps).days)
+                                       for c in catalog]), 0)
+    return {
+        'start': s.isoformat(), 'end': (e - timedelta(days=1)).isoformat(), 'days': days,
+        'prev_start': ps.isoformat(), 'prev_end': (pe - timedelta(days=1)).isoformat(),
+        'groups': groups, 'total': total, 'prev': prev_total, 'check': check,
+        'cash': {'paid': sum(r['s'] for r in cash_in), 'paid_count': sum(r['n'] for r in cash_in),
+                 'refund': sum(r['s'] for r in cash_out), 'refund_count': sum(r['n'] for r in cash_out)},
+        'pending': {'count': len(pend), 'amount': sum(p['total'] for p in pend)},
+        'weekday': weekday, 'sources': by_source, 'zero': zero[:20], 'zero_count': len(zero),
+    }
+
+
+def room_sales_monthly(year, group='', room='', source=''):
+    """선택한 객실(또는 유형 · 전체)의 월별 매출 — 올해와 작년 비교"""
+    prices, settings = load_prices(), load_settings()
+    rows = _sales_source_rows(date(year - 1, 1, 1), date(year + 1, 1, 1), source)
+    catalog = _room_catalog(prices, settings, {r['room_id'] for r in rows})
+    units = {c['id']: c['units'] for c in catalog if (not group or c['group'] == group) and (not room or c['id'] == room)}
+    rows = [r for r in rows if r['room_id'] in units]
+    out = []
+    for m in range(1, 13):
+        cells = {}
+        for key, y in (('this', year), ('last', year - 1)):
+            ms, me = date(y, m, 1), _month_end(y, m) + timedelta(days=1)
+            got = _room_metrics(rows, ms, me)
+            t = _sum_metrics([dict(got.get(rid, dict.fromkeys(SALES_KEYS, 0)), avail=u * (me - ms).days)
+                              for rid, u in units.items()])
+            cells[key] = _finish(t, t['sales'])
+        out.append({'month': m, **cells})
+    name = next((c['name'] for c in catalog if c['id'] == room), '') if room else dict(ROOM_GROUPS).get(group, '전체')
+    return {'year': year, 'name': name, 'months': out}
+
+
+# ──────────────────────────────────────────────
 #  요금표의 성수기 기간 · 공휴일 수정
 # ──────────────────────────────────────────────
 def kpi():
@@ -2622,6 +2822,10 @@ def handle_admin(method, path, query, body):
             return 200, money_calendar(q('month'))
         if path == '/api/bk/sales/cost':
             return 200, cost_report(int(q('year')))
+        if path == '/api/bk/sales/rooms':
+            return 200, room_sales(q('from'), q('to'), q('group') or '', q('room') or '', q('source') or '')
+        if path == '/api/bk/sales/rooms/monthly':
+            return 200, room_sales_monthly(int(q('year')), q('group') or '', q('room') or '', q('source') or '')
         if path == '/api/bk/monthly':
             return 200, {'items': monthly_report(q('from'), q('to'), q('basis') or 'created')}
         if path == '/api/bk/options':
