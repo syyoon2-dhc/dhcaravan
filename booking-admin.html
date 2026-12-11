@@ -107,8 +107,8 @@
   .rs-legend .g { font-weight:800; color:var(--ink); margin-top:4px; }
   .rs-table td, .rs-table th { white-space:nowrap; }
   .rs-table tr.room { cursor:pointer; } .rs-table tr.room:hover td { background:#f2f8fc; }
-  .rs-table tr.sub td { background:#eaf2f8; font-weight:800; cursor:pointer; }
-  .rs-table tr.grand td { background:#0b2742; color:#fff; font-weight:800; }
+  .rs-table tbody tr.sub td { background:#eaf2f8; font-weight:800; cursor:pointer; }
+  .rs-table tbody tr.grand td { background:#0b2742; color:#fff; font-weight:800; }
   .rs-table tr.grand td .zero, .rs-table tr.grand td small { color:#b9cbe0; }
   .rs-table td.nm { font-weight:600; } .rs-table td b { font-size:inherit; }
   .rs-mchart { display:flex; align-items:flex-end; gap:6px; height:180px; border-bottom:1px solid var(--line); padding-top:18px; margin:6px 0 4px; }
@@ -119,6 +119,23 @@
   .rs-ins { padding-left:18px; line-height:1.7; font-size:13.5px; } .rs-ins li { margin:3px 0; } .rs-ins li.warn { color:var(--red); }
   .rs-ins a { color:var(--blue); cursor:pointer; text-decoration:underline; }
   .modal-box.wide { max-width:980px; }
+  .tag.t-real, .tag.t-input, .tag.t-set, .tag.t-est { display:inline-block; font-size:10.5px; font-weight:800; padding:0 6px; border-radius:4px; line-height:17px; font-style:normal; }
+  .tag.t-real { background:var(--ok-bg); color:var(--ok-tx); } .tag.t-input { background:#e3ecfb; color:#1d4e9e; }
+  .tag.t-set { background:#eef0f3; color:#4a5560; } .tag.t-est { background:#fff1d6; color:#8a5a0b; }
+  .rs-table input.fee { width:58px; padding:3px 6px; text-align:right; }
+  .fc-heat { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:4px; }
+  .fc-heat div { border-radius:6px; padding:4px 2px; text-align:center; font-size:11px; line-height:1.3; cursor:pointer; color:#0b2742; border:1.5px solid transparent; }
+  .fc-heat div.we { border-color:#e08a1e; } .fc-heat div b { display:block; font-size:12.5px; }
+  .fc-low { display:flex; flex-wrap:wrap; gap:6px; }
+  .fc-low span { font-size:12.5px; padding:4px 9px; border-radius:50px; background:#f4f8fb; border:1px solid var(--line); cursor:pointer; }
+  .fc-low span.we { background:#fff1d6; border-color:#e0a43a; font-weight:700; }
+  .ev-cols { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+  .ev-col { background:#fff; border-radius:12px; padding:14px; box-shadow:0 2px 10px rgba(13,60,97,.06); border-top:3px solid #b9cfe0; }
+  .ev-col.main { border-top-color:var(--blue-deep); }
+  .ev-col h3 { font-size:14px; margin-bottom:2px; } .ev-col .hint { font-size:11.5px; }
+  .ev-col dl { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; margin-top:8px; font-size:13px; }
+  .ev-col dt { color:var(--gray); } .ev-col dd { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; }
+  @media (max-width:900px) { .ev-cols { grid-template-columns:1fr 1fr; } .fc-heat { grid-template-columns:repeat(7,minmax(0,1fr)); } }
   .pa-chart svg { width:100%; height:280px; display:block; }
   .pa-chart .hit { fill:transparent; cursor:pointer; } .pa-chart .hit:hover { fill:rgba(14,107,168,.07); }
   .pa-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--gray); margin-top:4px; }
@@ -485,6 +502,61 @@
         · 예약건수는 그 칸에 하룻밤이라도 묵은 예약 수라, 칸을 걸친 예약은 두 칸에 모두 셉니다. 합계 줄은 한 번만 셉니다.
       </p>
     </div>
+  </section>
+
+  <!-- 유입경로 · 수수료 -->
+  <section id="tab-ssource" hidden>
+    <div class="card rs-filter"><div class="toolbar"><b>유입경로</b><span id="so-pbar" class="row"></span><span class="sep"></span>
+      <select id="so-group"><option value="">전체 유형</option><option value="caravan">카라반</option><option value="pension">펜션</option><option value="deck">데크존</option><option value="etc">기타</option></select>
+      <select id="so-room" class="room-filter"></select><span class="grow"></span><span id="so-check" class="rs-check"></span></div>
+      <p class="hint" id="so-period"></p></div>
+    <div class="rs-kpis" id="so-kpis"></div>
+    <div class="rs-grid" style="grid-template-columns:1fr 2fr">
+      <div class="card"><h2>유입경로별 매출 비중</h2><div id="so-bars"></div></div>
+      <div class="card"><h2>유입경로별 상세 <small>수수료율을 고치고 [저장]하면 모든 매출 화면에 반영됩니다</small></h2>
+        <div class="tbl-wrap"><table class="list rs-table" id="so-table"></table></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="so-save">수수료율 저장</button><span class="hint">빈 칸 = 수수료 없음. 땡큐캠핑에 요율을 넣지 않으면 비교용 요율(설정 <span id="so-cmp"></span>%)로 <b>추정</b>합니다. 수수료는 최종매출 × 요율.</span></div></div>
+    </div>
+  </section>
+
+  <!-- 비용 · 실제 수익 -->
+  <section id="tab-sprofit" hidden>
+    <div class="card rs-filter"><div class="toolbar"><b>비용 · 실제 수익</b><span id="pf-pbar" class="row"></span><span class="grow"></span>
+      <span class="hint">전체 객실 기준</span></div><p class="hint" id="pf-period"></p></div>
+    <div class="rs-kpis" id="pf-kpis"></div>
+    <div class="card"><h2>기간별 손익 <small><span class="tag t-real">실제</span> 기록에서 계산 · <span class="tag t-input">입력</span> 직접 입력한 비용 · <span class="tag t-set">설정값</span> 월 고정비 · <span class="tag t-est">추정</span> 수수료율로 계산</small></h2>
+      <div class="tbl-wrap"><table class="list rs-table" id="pf-table"></table></div>
+      <p class="hint" style="margin-top:8px">순매출 = 최종매출(확정, 할인 반영 후) + 취소 위약금. 할인 · 환불은 이미 최종매출에서 빠져 있어 비용으로 다시 빼지 않습니다(참고용 표시). 영업이익 = 순매출 − 플랫폼 수수료 − 문자비 − 고정비 − 기타 비용. 세금 · 감가상각은 넣지 않았습니다.</p></div>
+    <div class="rs-grid" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h2>비용 입력 <small>전기 · 수리 · 소모품 등 실제로 쓴 돈</small></h2>
+        <div class="row"><input type="date" id="pf-day"><select id="pf-cat"></select><input id="pf-amt" placeholder="금액(원)" inputmode="numeric" style="width:110px"><input id="pf-memo" placeholder="메모" style="flex:1;min-width:100px"><button class="btn" id="pf-add">추가</button></div>
+        <div class="tbl-wrap" style="margin-top:10px;max-height:320px;overflow-y:auto"><table class="list" id="pf-exp"></table></div></div>
+      <div class="card"><h2>월 고정비 · 문자 단가 <small>설정값</small></h2>
+        <div class="row">월 고정비 <input id="pf-fixed" inputmode="numeric" style="width:110px"> 원 <button class="btn sm" id="pf-fixed-save">저장</button></div>
+        <p class="hint" style="margin-top:8px" id="pf-unit"></p>
+        <h4 style="margin:14px 0 6px">기타 비용 항목별</h4><div id="pf-cats"></div></div>
+    </div>
+  </section>
+
+  <!-- 향후 예약 · 매출 전망 -->
+  <section id="tab-sforecast" hidden>
+    <div class="card rs-filter"><div class="toolbar"><b>향후 예약 · 매출 전망</b><span class="hint" id="fc-today"></span><span class="grow"></span>
+      <span class="hint"><span class="tag t-real">확정</span> 예약확정 금액 · <span class="tag t-est">예상</span> 확정 + 입금대기 (입금되면 확정)</span></div></div>
+    <div class="rs-kpis" id="fc-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+    <div class="card"><h2>월별 확정 · 예상 매출 <small>작년 이맘때(오늘 날짜 기준) 잡혀 있던 예약과 비교 = 예약 페이스</small></h2>
+      <div class="tbl-wrap"><table class="list rs-table" id="fc-months"></table></div></div>
+    <div class="rs-grid" style="grid-template-columns:1fr 1.4fr">
+      <div class="card"><h2>객실별 앞으로 30일 가동률 <small>진한색 확정 · 옅은색 입금대기</small></h2><div id="fc-rooms"></div></div>
+      <div class="card"><h2>앞으로 60일 예약 현황 <small>칸을 누르면 예약현황 달력으로</small></h2><div id="fc-heat" class="fc-heat"></div>
+        <h4 style="margin:14px 0 6px">예약이 부족한 날짜 <small class="hint">(가동률 50% 미만 · 주말 먼저)</small></h4><div id="fc-low" class="fc-low"></div></div>
+    </div>
+  </section>
+
+  <!-- 할인 이벤트 효과 -->
+  <section id="tab-sevent" hidden>
+    <div class="card rs-filter"><div class="toolbar"><b>할인 이벤트 효과</b><select id="ev-sel" style="max-width:520px"></select><span class="grow"></span>
+      <span class="hint">이벤트 = [캠핑장관리 → 임시요금관리]에 등록한 요금</span></div><p class="hint" id="ev-desc"></p></div>
+    <div id="ev-body"></div>
   </section>
 
   <section id="tab-smonth" hidden>
@@ -908,7 +980,7 @@ $('logout-btn').onclick = () => { TOKEN = ''; sessionStorage.removeItem('dhc_tok
 /* ---------- 메뉴 (땡큐캠핑 관리자와 같은 구성) ---------- */
 const MENUS = [
   { key: 'rsv', label: '예약관리', tabs: [['cal', '예약현황'], ['pay', '입금현황'], ['refund', '환불현황'], ['cancel', '취소현황'], ['monthly', '월별현황'], ['opts', '추가신청현황']] },
-  { key: 'sales', label: '매출관리', tabs: [['sroom', '객실별 매출'], ['speriod', '기간별 매출'], ['smonth', '월별매출현황'], ['sday', '일별매출현황'], ['scal', '예약정산달력'], ['scost', '비용·정산자료'], ['skpi', '운영지표']] },
+  { key: 'sales', label: '매출관리', tabs: [['sroom', '객실별 매출'], ['speriod', '기간별 매출'], ['ssource', '유입경로'], ['sprofit', '비용·수익'], ['sforecast', '향후 전망'], ['sevent', '할인 이벤트'], ['smonth', '월별매출현황'], ['sday', '일별매출현황'], ['scal', '예약정산달력'], ['scost', '비용·정산자료'], ['skpi', '운영지표']] },
   { key: 'cust', label: '고객관리', tabs: [['cust:all', '전체고객'], ['cust:blocked', '예약불가그룹'], ['cust:deleted', '삭제고객']] },
   { key: 'camp', label: '캠핑장관리', tabs: [['rules', '예약정보설정'], ['special', '임시요금관리'], ['closed', '휴장일관리']] },
   { key: 'ops', label: '운영관리', tabs: [['settings', '환경설정'], ['smsset', '문자발송설정'], ['sms', '문자 발송 · 기록'], ['visits', '방문자 통계']] },
@@ -1864,6 +1936,166 @@ $('pa-year').onchange = () => { if ($('pa-year').value) paSetYear(+$('pa-year').
 ['pa-from', 'pa-to'].forEach(id => $(id).onchange = () => { $('pa-range').value = 'custom'; if ($('pa-from').value && $('pa-to').value) loadPeriodSales(); });
 ['pa-group', 'pa-room', 'pa-source'].forEach(id => $(id).onchange = loadPeriodSales);
 ['pa-metric', 'pa-occline'].forEach(id => $(id).onchange = () => PA && paChart());
+/* ---------- 공통 기간 선택 (유입경로 · 비용·수익) ---------- */
+function periodBar(p, load) {
+  $(p + '-pbar').innerHTML = `<select id="${p}-range"><option value="month">이번 달</option><option value="lastmonth">지난 달</option><option value="year" selected>올해</option><option value="lastyear">작년</option><option value="12m">최근 12개월</option><option value="3y">최근 3년</option><option value="all">전체 기간</option><option value="custom">직접 선택</option></select>
+    <button class="btn gray" id="${p}-prev" title="이전 연도">‹</button><select id="${p}-year"></select><button class="btn gray" id="${p}-next" title="다음 연도">›</button>
+    <input type="date" id="${p}-from"><span>~</span><input type="date" id="${p}-to">`;
+  const setYear = y => { $(p + '-from').value = `${y}-01-01`; $(p + '-to').value = `${y}-12-31`; $(p + '-range').value = 'custom'; load(); };
+  $(p + '-range').onchange = () => { const v = $(p + '-range').value; if (v === 'custom') return; const [a, b] = paRange(v); $(p + '-from').value = a; $(p + '-to').value = b; load(); };
+  $(p + '-year').onchange = () => { if ($(p + '-year').value) setYear(+$(p + '-year').value); };
+  [['-prev', -1], ['-next', 1]].forEach(([s, d]) => $(p + s).onclick = () => {
+    const y = (+$(p + '-year').value || +$(p + '-from').value.slice(0, 4)) + d;
+    if ($(p + '-year').querySelector(`option[value="${y}"]`)) setYear(y);
+  });
+  ['-from', '-to'].forEach(s => $(p + s).onchange = () => { $(p + '-range').value = 'custom'; if ($(p + '-from').value && $(p + '-to').value) load(); });
+}
+function periodQs(p) {  // 처음이면 올해로, 1/1~12/31 이면 연도칸에 표시
+  if (!$(p + '-year').options.length) $(p + '-year').innerHTML = $('rs-year').innerHTML;
+  if (!$(p + '-from').value) { const [a, b] = paRange($(p + '-range').value); $(p + '-from').value = a; $(p + '-to').value = b; }
+  const [f, t] = [$(p + '-from').value, $(p + '-to').value];
+  $(p + '-year').value = f.slice(5) === '01-01' && t.slice(5) === '12-31' && f.slice(0, 4) === t.slice(0, 4) && $(p + '-year').querySelector(`option[value="${f.slice(0, 4)}"]`) ? f.slice(0, 4) : '';
+  return `from=${f}&to=${t}`;
+}
+
+/* ---------- 유입경로별 매출 · 플랫폼 수수료 ---------- */
+let SO = null;
+const SRC_COLORS = { '홈페이지': '#0a4d7a', '전화': '#2ca3a8', '현장': '#6a9ccc', '땡큐캠핑': '#e08a1e', '기타': '#a6b0b8' };
+async function loadSources() {
+  const qs = periodQs('so') + `&group=${$('so-group').value}&room=${encodeURIComponent($('so-room').value)}`;
+  try { SO = await api('/api/bk/sales/sources?' + qs); } catch (e) { toast('⚠️ ' + e.message); return; }
+  const T = SO.total, S = SO.sources.filter(x => x.count || x.prev_sales || x.cancelled);
+  $('so-period').textContent = `숙박일 ${ymd(SO.start)} ~ ${ymd(SO.end)} · 숙박한 날 기준 · 전년 같은 기간과 비교`;
+  $('so-cmp').textContent = META.settings.compareFeeRate;
+  const ck = $('so-check'); ck.className = 'rs-check ' + (SO.check.ok ? 'ok' : 'bad'); ck.textContent = SO.check.ok ? '✓ 경로 합계 = 전체 매출' : '⚠ 합계 불일치';
+  const direct = SO.sources.filter(x => x.source !== '땡큐캠핑').reduce((a, x) => a + x.sales, 0);
+  const kpi = (lb, v, unit, sub, cls = '') => `<div class="rs-kpi ${cls}"><div class="lb">${lb}</div><div class="v">${v}<small>${unit}</small></div><div class="sub">${sub}</div></div>`;
+  $('so-kpis').innerHTML = kpi('최종매출', won(T.sales), '원', `${won(T.count)}건 · 전년 ${rsYoy(T.sales, T.prev_sales)}`) +
+    kpi('플랫폼 수수료', won(T.fee), '원', SO.sources.some(x => x.fee_estimated && x.fee) ? '<span class="tag t-est">추정</span> 포함' : '입력한 요율 기준', T.fee ? 'warn' : '') +
+    kpi('수수료 차감 후 매출', won(T.after_fee), '원', `매출의 ${T.sales ? (T.after_fee / T.sales * 100).toFixed(1) : 0}%`, 'ok') +
+    kpi('직접 예약 비중', T.sales ? (direct / T.sales * 100).toFixed(1) : 0, '%', `홈페이지 · 전화 · 현장 · 기타 ${rsMan(direct)}원`) +
+    kpi('건당 평균', won(T.avg), '원', `1박 평균 ${rsMan(T.adr)}원`) +
+    kpi('실제 입금액', won(T.paid), '원', '이 기간 숙박 예약에 들어온 돈');
+  const max = Math.max(1, ...S.map(x => x.sales));
+  $('so-bars').innerHTML = S.sort((a, b) => b.sales - a.sales).map(x => `<div class="rs-bar" style="cursor:default"><span class="nm">${esc(x.source)}</span>
+      <span class="track"><i style="width:${x.sales / max * 100}%;background:${SRC_COLORS[x.source] || '#8d99a3'}"></i></span><span class="n">${x.share}%<small>${rsYoy(x.sales, x.prev_sales)}</small></span></div>`).join('') || '<p class="hint">매출이 없습니다</p>';
+  $('so-table').innerHTML = `<thead><tr><th>유입경로</th><th>예약건수</th><th>숙박일수</th><th>최종매출</th><th>매출 비중</th><th>실제 입금액</th><th>건당 평균</th><th>1박 평균</th><th>수수료율(%)</th><th>수수료</th><th>수수료 차감 후</th><th>전년 매출</th><th>전년 대비</th></tr></thead><tbody>` +
+    SO.sources.map(x => `<tr><td class="nm"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${SRC_COLORS[x.source] || '#8d99a3'};margin-right:6px"></i>${esc(x.source)}</td>
+      <td class="num">${z(x.count)}</td><td class="num">${z(x.nights)}</td><td class="num"><b>${z(x.sales)}</b></td><td class="num">${x.share}%</td><td class="num">${z(x.paid)}</td>
+      <td class="num">${z(x.avg)}</td><td class="num">${z(x.adr)}</td>
+      <td class="num"><input class="fee" data-src="${esc(x.source)}" value="${x.fee_estimated ? '' : (x.fee_rate || '')}" placeholder="${x.fee_estimated ? x.fee_rate : '0'}">${x.fee_estimated ? ' <span class="tag t-est">추정</span>' : ''}</td>
+      <td class="num">${z(x.fee)}</td><td class="num">${z(x.after_fee)}</td><td class="num">${z(x.prev_sales)}</td><td class="num">${rsYoy(x.sales, x.prev_sales)}</td></tr>`).join('') +
+    `<tr class="grand"><td class="nm">합계</td><td class="num">${won(T.count)}</td><td class="num">${won(T.nights)}</td><td class="num">${won(T.sales)}</td><td class="num">100%</td><td class="num">${won(T.paid)}</td>
+      <td class="num">${won(T.avg)}</td><td class="num">${won(T.adr)}</td><td></td><td class="num">${won(T.fee)}</td><td class="num">${won(T.after_fee)}</td><td class="num">${won(T.prev_sales)}</td><td class="num">${rsYoy(T.sales, T.prev_sales)}</td></tr></tbody>`;
+}
+$('so-save').onclick = async () => {
+  const rates = {}; document.querySelectorAll('#so-table input.fee').forEach(i => { if (i.value.trim() !== '') rates[i.dataset.src] = +i.value; });
+  try { const r = await api('/api/bk/settings', { sourceFeeRates: rates }); META.settings = r.settings; toast('수수료율을 저장했습니다'); loadSources(); } catch (e) { toast('⚠️ ' + e.message); }
+};
+['so-group', 'so-room'].forEach(id => $(id).onchange = loadSources);
+periodBar('so', loadSources);
+
+/* ---------- 비용 · 실제 수익 ---------- */
+let PF = null;
+async function loadProfit() {
+  const qs = periodQs('pf');
+  let ex;
+  try { [PF, ex] = await Promise.all([api('/api/bk/sales/profit?' + qs), api('/api/bk/expenses?' + qs)]); } catch (e) { toast('⚠️ ' + e.message); return; }
+  const T = PF.total, est = T.fee_estimated ? ' <span class="tag t-est">추정</span>' : '';
+  $('pf-period').textContent = `${ymd(PF.start)} ~ ${ymd(PF.end)} · ${PF.unit === 'month' ? '월별' : '연별'} · 매출은 숙박한 날 기준, 비용은 쓴 날(문자 발송일 · 입력한 날짜) 기준`;
+  if (!$('pf-cat').options.length) $('pf-cat').innerHTML = PF.categories.map(c => `<option>${esc(c)}</option>`).join('');
+  if (!$('pf-day').value) $('pf-day').value = TODAY;
+  $('pf-fixed').value = PF.fixedMonthly || '';
+  $('pf-unit').innerHTML = `문자 단가: 단문 ${PF.smsPrice}원 · 장문 ${PF.lmsPrice}원 (환경설정에서 변경). 고정비는 이미 시작된 달만 넣습니다.`;
+  const kpi = (lb, v, sub, cls = '') => `<div class="rs-kpi ${cls}"><div class="lb">${lb}</div><div class="v">${won(v)}<small>원</small></div><div class="sub">${sub}</div></div>`;
+  $('pf-kpis').innerHTML = kpi('순매출', T.net, `최종매출 ${rsMan(T.sales)} + 위약금 ${rsMan(T.penalty)} · 할인 ${rsMan(T.discount)} · 환불 ${rsMan(T.refund)}`) +
+    kpi('플랫폼 수수료' , T.fee, (T.fee_estimated ? '<span class="tag t-est">추정</span> ' : '') + '유입경로 수수료율 기준', T.fee ? 'warn' : '') +
+    kpi('문자비', T.sms_cost, `<span class="tag t-real">실제</span> 단문 ${won(T.sms)} · 장문 ${won(T.lms)}건`) +
+    kpi('고정비', T.fixed, `<span class="tag t-set">설정값</span> 월 ${rsMan(PF.fixedMonthly)}원`) +
+    kpi('기타 비용', T.other, `<span class="tag t-input">입력</span> ${Object.keys(T.other_detail).length}개 항목`, T.other ? 'red' : '') +
+    kpi('영업이익', T.profit, `이익률 ${T.margin ?? '-'}% · 비용 합계 ${rsMan(T.cost)}원`, T.profit >= 0 ? 'ok' : 'red');
+  const lbl = b => PF.unit === 'year' ? b.start.slice(0, 4) + '년' : PF.start.slice(0, 4) === PF.end.slice(0, 4) ? +b.start.slice(5, 7) + '월' : b.start.slice(2, 7).replace('-', '.');
+  const cell = v => `<td class="num">${z(v)}</td>`;
+  $('pf-table').innerHTML = `<thead><tr><th>기간</th><th>정상요금</th><th>할인</th><th>최종매출</th><th>환불</th><th>위약금</th><th>순매출</th><th>플랫폼 수수료${est}</th><th>문자비 <span class="tag t-real">실제</span></th><th>고정비 <span class="tag t-set">설정값</span></th><th>기타 비용 <span class="tag t-input">입력</span></th><th>비용 합계</th><th>영업이익</th><th>이익률</th></tr></thead><tbody>` +
+    PF.buckets.map(b => `<tr><td class="nm">${lbl(b)}</td>${cell(b.normal)}${cell(b.discount)}${cell(b.sales)}${cell(b.refund)}${cell(b.penalty)}<td class="num"><b>${z(b.net)}</b></td>
+      ${cell(b.fee)}${cell(b.sms_cost)}${cell(b.fixed)}<td class="num" title="${esc(Object.entries(b.other_detail).map(([k, v]) => `${k} ${won(v)}원`).join(', '))}">${z(b.other)}</td>${cell(b.cost)}
+      <td class="num"><b style="color:${b.profit < 0 ? 'var(--red)' : 'inherit'}">${z(b.profit)}</b></td><td class="num">${b.margin == null ? '<span class="zero">-</span>' : b.margin + '%'}</td></tr>`).join('') +
+    `<tr class="grand"><td class="nm">합계</td>${['normal', 'discount', 'sales', 'refund', 'penalty', 'net', 'fee', 'sms_cost', 'fixed', 'other', 'cost', 'profit'].map(k => `<td class="num">${won(T[k])}</td>`).join('')}<td class="num">${T.margin ?? '-'}%</td></tr></tbody>`;
+  const cats = Object.entries(T.other_detail).sort((a, b) => b[1] - a[1]), cmax = Math.max(1, ...cats.map(c => c[1]));
+  $('pf-cats').innerHTML = cats.map(([k, v]) => `<div class="rs-bar" style="cursor:default"><span class="nm">${esc(k)}</span><span class="track"><i style="width:${v / cmax * 100}%;background:#c53030"></i></span><span class="n">${rsMan(v)}원</span></div>`).join('') || '<p class="hint">이 기간 입력한 비용이 없습니다</p>';
+  $('pf-exp').innerHTML = ex.items.length ? `<thead><tr><th>날짜</th><th>항목</th><th>금액</th><th>메모</th><th></th></tr></thead><tbody>` +
+    ex.items.map(x => `<tr><td class="nw">${ymd(x.day)}</td><td>${esc(x.category)}</td><td class="num">${won(x.amount)}</td><td>${esc(x.memo)}</td><td><button class="btn red sm" data-del="${x.id}">삭제</button></td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="hint">이 기간 입력한 비용이 없습니다</td></tr></tbody>';
+}
+$('pf-add').onclick = async () => {
+  try { await api('/api/bk/expenses', { day: $('pf-day').value, category: $('pf-cat').value, amount: $('pf-amt').value, memo: $('pf-memo').value });
+    $('pf-amt').value = ''; $('pf-memo').value = ''; toast('비용을 추가했습니다'); loadProfit(); } catch (e) { toast('⚠️ ' + e.message); }
+};
+$('pf-exp').onclick = async e => {
+  const b = e.target.closest('[data-del]'); if (!b || !confirm('이 비용을 삭제할까요?')) return;
+  try { await api('/api/bk/expenses/delete', { id: +b.dataset.del }); loadProfit(); } catch (err) { toast('⚠️ ' + err.message); }
+};
+$('pf-fixed-save').onclick = async () => {
+  try { const r = await api('/api/bk/settings', { monthlyFixedCost: +String($('pf-fixed').value).replace(/,/g, '') || 0 }); META.settings = r.settings; toast('월 고정비를 저장했습니다'); loadProfit(); } catch (e) { toast('⚠️ ' + e.message); }
+};
+periodBar('pf', loadProfit);
+
+/* ---------- 향후 예약 · 매출 전망 ---------- */
+async function loadForecast() {
+  let F;
+  try { F = await api('/api/bk/sales/forecast'); } catch (e) { toast('⚠️ ' + e.message); return; }
+  $('fc-today').textContent = `오늘 ${ymd(F.today)} 기준 · 판매 객실 ${F.units}개`;
+  const card = (title, w) => `<div class="rs-kpi"><div class="lb">${title} <small class="hint">${fmt(w.start)} ~ ${fmt(w.end)}</small></div>
+    <div class="v">${won(w.confirmed.sales)}<small>원 <span class="tag t-real">확정</span></small></div>
+    <div class="sub">예상 <b>${won(w.expected.sales)}원</b> <span class="tag t-est">+입금대기 ${w.pending_count}건</span><br>
+      가동률 확정 <b>${w.confirmed.occ ?? 0}%</b> · 예상 ${w.expected.occ ?? 0}% · ${w.confirmed.count}건 ${w.confirmed.nights}박<br>
+      작년 이맘때 ${rsMan(w.pace.sales)}원 ${rsYoy(w.expected.sales, w.pace.sales)} · 작년 최종 ${rsMan(w.last.sales)}원</div></div>`;
+  $('fc-kpis').innerHTML = card('앞으로 7일', F.windows.d7) + card('앞으로 30일', F.windows.d30) + card('앞으로 3개월', F.windows.d90);
+  $('fc-months').innerHTML = `<thead><tr><th>월</th><th>확정 매출</th><th>입금대기</th><th>예상 매출</th><th>확정 가동률</th><th>예상 가동률</th><th>예약건수</th><th>작년 이맘때</th><th>페이스</th><th>작년 최종 실적</th><th>남은 목표</th></tr></thead><tbody>` +
+    F.months.map((m, i) => `<tr><td class="nm">${m.month.replace('-', '.')}${i === 0 ? ' <small class="hint">(오늘부터)</small>' : ''}</td><td class="num"><b>${z(m.confirmed.sales)}</b></td>
+      <td class="num">${z(m.pending_sales)}</td><td class="num">${z(m.expected.sales)}</td><td class="num">${rsPct(m.confirmed.occ)}</td><td class="num">${rsPct(m.expected.occ)}</td>
+      <td class="num">${z(m.expected.count)}</td><td class="num">${z(m.pace.sales)}</td><td class="num">${rsYoy(m.expected.sales, m.pace.sales)}</td><td class="num">${z(m.last.sales)}</td>
+      <td class="num" title="작년 최종 실적 − 예상 매출">${m.last.sales > m.expected.sales ? won(m.last.sales - m.expected.sales) : '<span class="up">달성</span>'}</td></tr>`).join('') + '</tbody>';
+  $('fc-rooms').innerHTML = F.rooms.map(r => `<div class="rs-bar" style="cursor:default" title="확정 ${r.confirmed}박 · 입금대기 포함 ${r.expected}박 / ${r.avail}박"><span class="nm">${esc(r.name)}</span>
+    <span class="track"><i style="width:${r.occ}%;background:#0a4d7a"></i><i style="width:${Math.max(0, r.occ_exp - r.occ)}%;background:#9dbfe0"></i></span><span class="n">${r.occ}%<small class="hint">${r.confirmed}/${r.avail}박</small></span></div>`).join('');
+  const heat = v => v >= 90 ? '#0a4d7a' : v >= 70 ? '#3a78b0' : v >= 50 ? '#6a9ccc' : v >= 30 ? '#b9d3ea' : v > 0 ? '#dfeaf5' : '#f4f8fb';
+  $('fc-heat').innerHTML = F.days.map(d => { const dd = parse(d.date);
+    return `<div class="${d.weekend ? 'we' : ''}" data-d="${d.date}" style="background:${heat(d.occ)};color:${d.occ >= 70 ? '#fff' : '#0b2742'}" title="${fmt(d.date)} · 확정 ${d.confirmed} · 입금대기 ${d.pending} · 남은 객실 ${d.free}/${d.total}">
+      ${dd.getMonth() + 1}/${dd.getDate()}<b>${d.free}</b>${WD[dd.getDay()]}</div>`; }).join('');
+  $('fc-low').innerHTML = F.low.map(d => `<span class="${d.weekend ? 'we' : ''}" data-d="${d.date}">${fmt(d.date)} 남은 ${d.free}/${d.total}</span>`).join('') || '<span class="hint">60일 안에 가동률 50% 미만인 날이 없습니다</span>';
+}
+['fc-heat', 'fc-low'].forEach(id => $(id).onclick = e => { const el = e.target.closest('[data-d]'); if (!el) return; calMonth = el.dataset.d.slice(0, 7); openTab('cal', 'rsv'); });
+
+/* ---------- 할인 이벤트 효과 ---------- */
+async function loadEvent() {
+  let E;
+  try { E = await api('/api/bk/sales/event' + ($('ev-sel').value ? '?i=' + $('ev-sel').value : '')); } catch (e) { toast('⚠️ ' + e.message); return; }
+  if (!E.events.length) { $('ev-sel').innerHTML = ''; $('ev-desc').textContent = ''; $('ev-body').innerHTML = '<div class="card hint">등록된 임시요금(할인 이벤트)이 없습니다. [캠핑장관리 → 임시요금관리]에서 등록하면 여기서 효과를 볼 수 있습니다.</div>'; return; }
+  $('ev-sel').innerHTML = E.events.map(ev => `<option value="${ev.index}" ${ev.index === E.index ? 'selected' : ''}>${ymd(ev.start)}~${ymd(ev.end)} · ${esc(ev.how)} · ${esc(ev.days)} · ${esc(ev.rooms.join(', '))}${ev.note ? ' · ' + esc(ev.note) : ''}</option>`).join('');
+  const ev = E.event, R = E.result, X = R.event, B = R.before, L = R.last, A = R.after;
+  $('ev-desc').innerHTML = `${esc(ev.how)} (${esc(ev.days)}) · 대상 객실 ${esc(ev.rooms.join(', '))}${E.ongoing ? ' · <b style="color:var(--blue)">진행 중 — 결과가 아직 다 나오지 않았습니다</b>' : ''}`;
+  const col = (title, sub, m, main) => !m ? `<div class="ev-col"><h3>${title}</h3><p class="hint">${sub}</p><p class="hint" style="margin-top:10px">아직 기간이 지나지 않았습니다</p></div>` :
+    `<div class="ev-col ${main ? 'main' : ''}"><h3>${title}</h3><p class="hint">${ymd(m.start)} ~ ${ymd(m.end)} · ${sub}</p><dl>
+      <dt>대상 박수</dt><dd>${won(m.nights)}박</dd><dt>판매 박수</dt><dd>${won(m.sold)}박</dd><dt>가동률</dt><dd>${m.occ ?? '-'}%</dd>
+      <dt>예약건수</dt><dd>${won(m.count)}건</dd><dt>정상요금</dt><dd>${won(m.normal)}원</dd><dt>할인 총액</dt><dd>${won(m.discount)}원</dd>
+      <dt>판매금액</dt><dd>${won(m.sales)}원</dd><dt>할인 적용 예약</dt><dd>${won(m.disc_count)}건</dd><dt>1박 평균</dt><dd>${won(m.adr)}원</dd></dl></div>`;
+  const pp = (a, b) => a == null || b == null ? '-' : `${a - b >= 0 ? '<span class="up">+' : '<span class="down">'}${(a - b).toFixed(1)}%p</span>`;
+  const diffN = (a, b, u) => `${a - b >= 0 ? '<span class="up">+' : '<span class="down">'}${won(a - b)}${u}</span>`;
+  const lines = [];
+  lines.push(`이벤트 기간 가동률 <b>${X.occ ?? '-'}%</b> — 직전 같은 길이 기간 대비 ${pp(X.occ, B.occ)}, 전년 같은 날짜 대비 ${pp(X.occ, L.occ)}.`);
+  lines.push(`판매 박수 ${won(X.sold)}박 (직전 ${diffN(X.sold, B.sold, '박')}, 전년 ${diffN(X.sold, L.sold, '박')}) · 판매금액 ${rsMan(X.sales)}원 (전년 ${rsYoy(X.sales, L.sales)}).`);
+  if (X.discount) {
+    const gain = X.sales - L.sales;
+    lines.push(`할인으로 덜 받은 금액 <b>${rsMan(X.discount)}원</b> (${X.disc_count}건) vs 전년보다 늘어난 판매금액 <b>${rsMan(gain)}원</b> — ` +
+      (gain > X.discount ? '<span class="up">할인보다 매출 증가가 커서 효과가 있었습니다</span>' : gain > 0 ? '매출은 늘었지만 할인액보다 적습니다' : '<span class="down">전년보다 매출이 늘지 않았습니다</span>') + '.');
+  } else lines.push('이 기간 할인 적용 예약이 아직 없습니다.');
+  if (X.estimated) lines.push('<span class="hint">※ 정상요금 기록이 없는 예전 예약은 지금 요금표로 할인액을 추정했습니다.</span>');
+  $('ev-body').innerHTML = `<div class="ev-cols">${col('이벤트 기간', '할인이 적용된 밤', X, true)}${col('직전 같은 길이 기간', '같은 요일 조건', B)}${col('전년 같은 날짜', '같은 요일 조건', L)}${col('이벤트 후 같은 길이', '같은 요일 조건', A)}</div>
+    <div class="card"><h2>효과 요약</h2><ul class="rs-ins">${lines.map(t => `<li>${t}</li>`).join('')}</ul>
+    <p class="hint" style="margin-top:8px">대상 박수 = 이벤트 객실 × 이벤트가 적용되는 날(주말만 · 평일만 조건 포함). 비교 기간은 같은 객실 · 같은 요일 조건의 밤입니다. 금액은 숙박한 날 기준으로 1박씩 나눴습니다.</p></div>`;
+}
+$('ev-sel').onchange = loadEvent;
+
 let paResize; addEventListener('resize', () => { clearTimeout(paResize); paResize = setTimeout(() => PA && currentTab === 'speriod' && paChart(), 200); });
 
 /* =============== 고객관리 =============== */
@@ -2562,7 +2794,7 @@ $('a-myip').onclick = async () => {
 
 /* =============== 시작 =============== */
 const LOADERS = { cal: loadCal, pay: loadPay, refund: loadRefund, cancel: loadCancel, monthly: loadMonthly, opts: loadOpts,
-  sroom: loadRoomSales, speriod: loadPeriodSales, smonth: loadSalesMonthly, sday: loadSalesDaily, scal: loadSalesCal, scost: loadCost, skpi: loadKpi, cust: loadCust, sms: loadSms,
+  sroom: loadRoomSales, speriod: loadPeriodSales, ssource: loadSources, sprofit: loadProfit, sforecast: loadForecast, sevent: loadEvent, smonth: loadSalesMonthly, sday: loadSalesDaily, scal: loadSalesCal, scost: loadCost, skpi: loadKpi, cust: loadCust, sms: loadSms,
   settings: () => loadSettings('env'), smsset: () => loadSettings('sms'), rules: () => loadSettings('rules'),
   special: loadSpecial, closed: loadClosed, visits: loadVisits };
 async function loadMeta() { META = await api('/api/bk/settings'); }
