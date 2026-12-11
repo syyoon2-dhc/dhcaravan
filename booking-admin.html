@@ -119,6 +119,11 @@
   .rs-ins { padding-left:18px; line-height:1.7; font-size:13.5px; } .rs-ins li { margin:3px 0; } .rs-ins li.warn { color:var(--red); }
   .rs-ins a { color:var(--blue); cursor:pointer; text-decoration:underline; }
   .modal-box.wide { max-width:980px; }
+  .pa-chart svg { width:100%; height:280px; display:block; }
+  .pa-chart .hit { fill:transparent; cursor:pointer; } .pa-chart .hit:hover { fill:rgba(14,107,168,.07); }
+  .pa-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--gray); margin-top:4px; }
+  .pa-legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  .pa-legend i.ln { height:3px; width:16px; vertical-align:3px; }
   @media (max-width:1100px) { .rs-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } .rs-grid { grid-template-columns:1fr 1fr; } }
   @media (max-width:640px) { .rs-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; } .rs-kpi { padding:10px 12px; } .rs-kpi .v { font-size:19px; }
     .rs-grid { grid-template-columns:1fr; } .rs-bar { grid-template-columns:74px 1fr 104px; font-size:12px; } }
@@ -442,6 +447,42 @@
         · 실제 입금액 = 이 숙박 예약에 들어온 돈 (취소 예약 포함) · 미수금 = 확정 예약의 결제금액 − 입금액 · 환불금액 = 취소 예약의 환불액 · 순매출 = 최종매출 + 취소 위약금(입금 − 환불)<br>
         · 가동률 = 판매 박수 ÷ (객실 수 × 기간 일수). 입금대기 예약은 매출에 넣지 않고 위 카드에 따로 표시합니다.<br>
         · 임시요금 할인은 2026년 12월 이후 새 예약부터 기록됩니다 (이전 예약은 관리자 할인만 반영).
+      </p>
+    </div>
+  </section>
+
+  <section id="tab-speriod" hidden>
+    <div class="card rs-filter">
+      <div class="toolbar">
+        <b>기간별 매출</b>
+        <span class="seg" id="pa-unit"><button data-v="year">연도별</button><button data-v="month" class="on">월별</button><button data-v="day">일별</button></span>
+        <select id="pa-range"><option value="month">이번 달</option><option value="year" selected>올해</option><option value="lastyear">작년</option><option value="12m">최근 12개월</option><option value="3y">최근 3년</option><option value="all">전체 기간</option><option value="custom">직접 선택</option></select>
+        <button class="btn gray" id="pa-prev" title="이전">‹</button><select id="pa-year"></select><button class="btn gray" id="pa-next" title="다음">›</button>
+        <input type="date" id="pa-from"><span>~</span><input type="date" id="pa-to">
+        <span class="sep"></span>
+        <select id="pa-group"><option value="">전체 유형</option><option value="caravan">카라반</option><option value="pension">펜션</option><option value="deck">데크존</option><option value="etc">기타</option></select>
+        <select id="pa-room" class="room-filter"></select>
+        <select id="pa-source"></select>
+        <span class="grow"></span>
+        <span id="pa-check" class="rs-check"></span>
+      </div>
+      <p class="hint" id="pa-period"></p>
+    </div>
+    <div class="rs-kpis" id="pa-kpis"></div>
+    <div class="card">
+      <div class="toolbar"><h2 style="margin:0">매출 추이 <small>막대 = 선택 기간 · 선 = 전년 같은 기간</small></h2><span class="grow"></span>
+        <select id="pa-metric"><option value="sales">최종매출</option><option value="cash">실제 입금액 (입금일 기준)</option><option value="paid">입금액 (숙박 기준)</option><option value="count">예약건수</option><option value="nights">숙박일수</option><option value="occ">가동률</option></select>
+        <label class="chk"><input type="checkbox" id="pa-occline" checked> 가동률 선</label></div>
+      <div id="pa-chart" class="pa-chart"></div>
+      <div class="pa-legend"><span><i style="background:var(--blue-deep)"></i>선택 기간</span><span><i class="ln" style="background:#8a9aa6"></i>전년 같은 기간</span><span id="pa-occlg"><i class="ln" style="background:#e08a1e"></i>가동률 (오른쪽 %)</span></div>
+    </div>
+    <div class="card">
+      <h2>기간별 상세 <small id="pa-tblhint"></small></h2>
+      <div class="tbl-wrap"><table class="list rs-table" id="pa-table"></table></div>
+      <p class="hint" style="margin-top:10px">
+        · 매출 · 숙박일수 · 가동률 · 입금액(숙박 기준)은 <b>숙박한 날 기준</b> — 월말에 걸친 예약은 1박씩 나눠 각 달에 잡습니다. 칸을 모두 더하면 합계와 정확히 같습니다.<br>
+        · <b>실제 입금액(입금일 기준)</b>은 통장에 돈이 들어온 날(입금 확인일) 기준이라 숙박 기준 금액과 다릅니다. 환불완료도 환불 처리한 날 기준입니다.<br>
+        · 예약건수는 그 칸에 하룻밤이라도 묵은 예약 수라, 칸을 걸친 예약은 두 칸에 모두 셉니다. 합계 줄은 한 번만 셉니다.
       </p>
     </div>
   </section>
@@ -867,7 +908,7 @@ $('logout-btn').onclick = () => { TOKEN = ''; sessionStorage.removeItem('dhc_tok
 /* ---------- 메뉴 (땡큐캠핑 관리자와 같은 구성) ---------- */
 const MENUS = [
   { key: 'rsv', label: '예약관리', tabs: [['cal', '예약현황'], ['pay', '입금현황'], ['refund', '환불현황'], ['cancel', '취소현황'], ['monthly', '월별현황'], ['opts', '추가신청현황']] },
-  { key: 'sales', label: '매출관리', tabs: [['sroom', '객실별 매출'], ['smonth', '월별매출현황'], ['sday', '일별매출현황'], ['scal', '예약정산달력'], ['scost', '비용·정산자료'], ['skpi', '운영지표']] },
+  { key: 'sales', label: '매출관리', tabs: [['sroom', '객실별 매출'], ['speriod', '기간별 매출'], ['smonth', '월별매출현황'], ['sday', '일별매출현황'], ['scal', '예약정산달력'], ['scost', '비용·정산자료'], ['skpi', '운영지표']] },
   { key: 'cust', label: '고객관리', tabs: [['cust:all', '전체고객'], ['cust:blocked', '예약불가그룹'], ['cust:deleted', '삭제고객']] },
   { key: 'camp', label: '캠핑장관리', tabs: [['rules', '예약정보설정'], ['special', '임시요금관리'], ['closed', '휴장일관리']] },
   { key: 'ops', label: '운영관리', tabs: [['settings', '환경설정'], ['smsset', '문자발송설정'], ['sms', '문자 발송 · 기록'], ['visits', '방문자 통계']] },
@@ -1697,6 +1738,134 @@ async function openRoomMonthly(sel, year) {
   $('rm-year').onchange = () => openRoomMonthly(sel, +$('rm-year').value);
 }
 
+/* ---------- 기간별 매출 (연도별 · 월별 · 일별, 전년 같은 기간 비교) ---------- */
+let PA = null, paUnit = 'month';
+const PA_METRIC = { sales: ['최종매출', '원'], cash: ['실제 입금액(입금일)', '원'], paid: ['입금액(숙박 기준)', '원'], count: ['예약건수', '건'], nights: ['숙박일수', '박'], occ: ['가동률', '%'] };
+const paVal = (m, k) => k === 'occ' ? (m.occ || 0) : m[k];
+const paFmt = (v, k) => k === 'occ' ? v + '%' : PA_METRIC[k][1] === '원' ? rsMan(v) + '원' : won(v) + PA_METRIC[k][1];
+function paRange(v) {
+  const y = +TODAY.slice(0, 4);
+  if (v === '3y') return [`${y - 2}-01-01`, `${y}-12-31`];
+  return rsRange(v);
+}
+function paLabel(b) {
+  if (PA.unit === 'year') return b.start.slice(0, 4) + '년';
+  if (PA.unit === 'month') return PA.start.slice(0, 4) === PA.end.slice(0, 4) ? +b.start.slice(5, 7) + '월' : b.start.slice(2, 7).replace('-', '.');
+  return fmt(b.start);
+}
+async function loadPeriodSales() {
+  if (!$('pa-from').value) { const [a, b] = paRange($('pa-range').value); $('pa-from').value = a; $('pa-to').value = b; }
+  const [f, t] = [$('pa-from').value, $('pa-to').value];
+  $('pa-year').value = f.slice(5) === '01-01' && t.slice(5) === '12-31' && f.slice(0, 4) === t.slice(0, 4) && $('pa-year').querySelector(`option[value="${f.slice(0, 4)}"]`) ? f.slice(0, 4) : '';
+  document.querySelectorAll('#pa-unit button').forEach(b => b.classList.toggle('on', b.dataset.v === paUnit));
+  const qs = `from=${f}&to=${t}&unit=${paUnit}&group=${$('pa-group').value}&room=${encodeURIComponent($('pa-room').value)}&source=${encodeURIComponent($('pa-source').value)}`;
+  try { PA = await api('/api/bk/sales/period?' + qs); } catch (e) { toast('⚠️ ' + e.message); return; }
+  const T = PA.total, L = PA.last;
+  $('pa-period').innerHTML = `숙박일 ${ymd(PA.start)} ~ ${ymd(PA.end)} · 전년 같은 기간 ${ymd(PA.prev_start)} ~ ${ymd(PA.prev_end)} · ${{ year: '연도별', month: '월별', day: '일별' }[PA.unit]} ${PA.buckets.length}칸`;
+  const ck = $('pa-check'); ck.className = 'rs-check ' + (PA.check.ok ? 'ok' : 'bad');
+  ck.textContent = PA.check.ok ? '✓ 칸 합계 = 기간 합계' : `⚠ 합계 불일치 (칸 ${won(PA.check.buckets_sales)} / 기간 ${won(PA.check.total_sales)})`;
+  const kpi = (lb, v, unit, sub, cls = '') => `<div class="rs-kpi ${cls}"><div class="lb">${lb}</div><div class="v">${v}<small>${unit}</small></div><div class="sub">${sub}</div></div>`;
+  const pp = (a, b) => b ? Math.round((a - b) * 10) / 10 : null;
+  $('pa-kpis').innerHTML =
+    kpi('최종매출', won(T.sales), '원', `전년 ${rsMan(L.sales)}원 ${rsYoy(T.sales, L.sales)}`) +
+    kpi('실제 입금액 (입금일)', won(T.cash), '원', `전년 ${rsMan(L.cash)}원 ${rsYoy(T.cash, L.cash)}${T.cash_refund ? ` · 환불완료 ${rsMan(T.cash_refund)}원` : ''}`, 'ok') +
+    kpi('예약건수', won(T.count), '건', `전년 ${won(L.count)}건 ${rsYoy(T.count, L.count)}`) +
+    kpi('숙박일수', won(T.nights), '박', `전년 ${won(L.nights)}박 ${rsYoy(T.nights, L.nights)}`) +
+    kpi('객실 가동률', T.occ ?? '-', T.occ == null ? '' : '%', `전년 ${rsPct(L.occ)}${T.occ != null && L.occ != null ? ` (${pp(T.occ, L.occ) >= 0 ? '+' : ''}${pp(T.occ, L.occ)}%p)` : ''}`) +
+    kpi('1박 평균', won(T.adr), '원', `전년 ${rsMan(L.adr)}원 ${rsYoy(T.adr, L.adr)}`);
+  paChart();
+  // 상세 표
+  const B = PA.buckets, drill = { year: '연도 줄을 누르면 그 해 월별로', month: '월 줄을 누르면 그 달 일별로', day: '' }[PA.unit];
+  $('pa-tblhint').textContent = drill ? drill + ' 볼 수 있습니다' : '';
+  const hol = new Set(META.holidays);
+  const dcls = b => { if (PA.unit !== 'day') return ''; const d = parse(b.start).getDay(); return d === 0 || hol.has(b.start) ? 'sun' : d === 6 ? 'sat' : ''; };
+  $('pa-table').innerHTML = `<thead><tr><th>기간</th><th>예약건수</th><th>숙박일수</th><th>최종매출</th><th>전년 매출</th><th>전년 대비</th><th>할인금액</th><th>입금액<br><small>숙박 기준</small></th><th>미수금</th><th>실제 입금액<br><small>입금일 기준</small></th><th>환불완료<br><small>처리일 기준</small></th><th>가동률</th><th>전년 가동률</th></tr></thead><tbody>` +
+    B.map(b => { const t = b.this, l = b.last;
+      return `<tr class="${drill ? 'room' : ''}" data-s="${b.start}" data-e="${b.end}"><td class="nm ${dcls(b)}">${paLabel(b)}</td><td class="num">${z(t.count)}</td><td class="num">${z(t.nights)}</td>
+      <td class="num"><b>${z(t.sales)}</b></td><td class="num">${z(l.sales)}</td><td class="num">${rsYoy(t.sales, l.sales)}</td><td class="num">${z(t.discount)}</td>
+      <td class="num">${z(t.paid)}</td><td class="num">${z(t.unpaid)}</td><td class="num">${z(t.cash)}</td><td class="num">${z(t.cash_refund)}</td>
+      <td class="num">${rsPct(t.occ)}</td><td class="num">${rsPct(l.occ)}</td></tr>`; }).join('') +
+    `<tr class="grand"><td class="nm">합계</td><td class="num">${won(T.count)}</td><td class="num">${won(T.nights)}</td><td class="num">${won(T.sales)}</td><td class="num">${won(L.sales)}</td>
+      <td class="num">${rsYoy(T.sales, L.sales)}</td><td class="num">${won(T.discount)}</td><td class="num">${won(T.paid)}</td><td class="num">${won(T.unpaid)}</td>
+      <td class="num">${won(T.cash)}</td><td class="num">${won(T.cash_refund)}</td><td class="num">${rsPct(T.occ)}</td><td class="num">${rsPct(L.occ)}</td></tr></tbody>`;
+}
+/* 막대(선택 기간) + 선(전년 같은 기간) + 선(가동률, 오른쪽 축) */
+function paChart() {
+  const B = PA.buckets, k = $('pa-metric').value, n = B.length;
+  const showOcc = $('pa-occline').checked && k !== 'occ';
+  $('pa-occlg').hidden = !showOcc;
+  if (!n) { $('pa-chart').innerHTML = ''; return; }
+  const W = Math.max(320, $('pa-chart').clientWidth || 1000), H = 280, L = 64, R = showOcc ? 44 : 12, T = 14, Bm = 26, pw = W - L - R, ph = H - T - Bm;
+  const v = B.map(b => paVal(b.this, k)), p = B.map(b => paVal(b.last, k));
+  const max = Math.max(1, ...v, ...p), raw = max / 4, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(s => s >= raw), top = Math.ceil(max / step) * step;
+  const cw = pw / n, x = i => L + cw * (i + .5), y = val => T + ph - val / top * ph, yo = val => T + ph - val / 100 * ph;
+  const ax = val => k === 'occ' ? val + '%' : PA_METRIC[k][1] === '원' ? (val >= 10000 ? won(val / 10000) + '만' : won(val)) : won(val);
+  let s = '';
+  for (let g = 0; g <= top + 1e-9; g += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="#edf1f4"/><text x="${L - 6}" y="${y(g) + 4}" text-anchor="end" font-size="11" fill="#8a9aa6">${ax(Math.round(g * 100) / 100)}</text>`;
+  if (showOcc) for (let g = 0; g <= 100; g += 25) s += `<text x="${W - R + 6}" y="${yo(g) + 4}" font-size="11" fill="#e08a1e">${g}%</text>`;
+  const bw = Math.max(1, Math.min(34, cw * .62));
+  s += v.map((val, i) => `<rect x="${x(i) - bw / 2}" y="${y(val)}" width="${bw}" height="${Math.max(0, T + ph - y(val))}" rx="${bw > 6 ? 3 : 0}" fill="#0a4d7a"/>`).join('');
+  const line = (arr, fy, color, dash) => `<polyline fill="none" stroke="${color}" stroke-width="2" ${dash ? 'stroke-dasharray="5 4"' : ''} points="${arr.map((val, i) => `${x(i).toFixed(1)},${fy(val).toFixed(1)}`).join(' ')}"/>` +
+    (n <= 40 ? arr.map((val, i) => `<circle cx="${x(i)}" cy="${fy(val)}" r="2.8" fill="${color}"/>`).join('') : '');
+  s += line(p, y, '#8a9aa6', true);
+  if (showOcc) s += line(B.map(b => b.this.occ || 0), yo, '#e08a1e');
+  const every = Math.ceil(n / Math.max(4, Math.floor(pw / 46)));  // 글자 겹치지 않게 칸 이름 건너뛰기
+  s += B.map((b, i) => i % every ? '' : `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5f7382">${paLabel(b)}</text>`).join('');
+  s += B.map((b, i) => `<rect class="hit" data-i="${i}" x="${L + cw * i}" y="${T}" width="${cw}" height="${ph}"/>`).join('');
+  $('pa-chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  $('pa-chart').querySelectorAll('.hit').forEach(r => {
+    const b = B[+r.dataset.i];
+    r.onmousemove = e => { const t = $('tip'); t.innerHTML = `<b>${paLabel(b)}</b>${PA.unit === 'day' ? '' : ` <small>${ymd(b.start)}~${ymd(b.end)}</small>`}<br>
+      ${PA_METRIC[k][0]} ${paFmt(paVal(b.this, k), k)} <small>(전년 ${paFmt(paVal(b.last, k), k)})</small><br>매출 ${won(b.this.sales)}원 · ${b.this.count}건 · ${b.this.nights}박 · 가동률 ${b.this.occ ?? '-'}%`;
+      t.style.display = 'block'; t.style.left = Math.min(e.clientX + 14, innerWidth - 260) + 'px'; t.style.top = (e.clientY - 80) + 'px'; };
+    r.onmouseleave = () => { $('tip').style.display = 'none'; };
+    r.onclick = () => paDrill(b);
+  });
+}
+function paDrill(b) {  // 연 → 그 해 월별, 월 → 그 달 일별
+  if (PA.unit === 'day') return;
+  $('tip').style.display = 'none';
+  paUnit = PA.unit === 'year' ? 'month' : 'day';
+  $('pa-from').value = b.start; $('pa-to').value = b.end; $('pa-range').value = 'custom';
+  loadPeriodSales();
+}
+$('pa-table').addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (tr && PA.unit !== 'day') paDrill({ start: tr.dataset.s, end: tr.dataset.e }); });
+$('pa-unit').onclick = e => {
+  const v = e.target.dataset.v; if (!v) return;
+  paUnit = v;
+  const days = (parse($('pa-to').value) - parse($('pa-from').value)) / 864e5;
+  if (v === 'day' && days > 400) { const [a, b] = paRange('month'); $('pa-from').value = a; $('pa-to').value = b; $('pa-range').value = 'month'; }  // 일별은 이번 달로
+  loadPeriodSales();
+};
+$('pa-range').onchange = () => { const v = $('pa-range').value; if (v === 'custom') return;
+  const [a, b] = paRange(v); $('pa-from').value = a; $('pa-to').value = b;
+  if (paUnit === 'day' && v !== 'month') paUnit = 'month';
+  if (v === 'month') paUnit = 'day';
+  if (v === 'all' || v === '3y') paUnit = v === 'all' ? 'year' : 'month';
+  loadPeriodSales(); };
+function paSetYear(y) {
+  const now = +TODAY.slice(0, 4);
+  $('pa-from').value = `${y}-01-01`; $('pa-to').value = `${y}-12-31`;
+  $('pa-range').value = y === now ? 'year' : y === now - 1 ? 'lastyear' : 'custom';
+  if (paUnit !== 'month') paUnit = 'month';
+  loadPeriodSales();
+}
+$('pa-year').onchange = () => { if ($('pa-year').value) paSetYear(+$('pa-year').value); };
+[['pa-prev', -1], ['pa-next', 1]].forEach(([id, d]) => $(id).onclick = () => {
+  if (paUnit === 'day' && !$('pa-year').value) {  // 일별이면 한 달씩 이동
+    const m = shiftMonth($('pa-from').value.slice(0, 7), d);
+    $('pa-from').value = m + '-01'; $('pa-to').value = addDays(shiftMonth(m, 1) + '-01', -1); $('pa-range').value = 'custom';
+    return loadPeriodSales();
+  }
+  const y = (+$('pa-year').value || +$('pa-from').value.slice(0, 4)) + d;
+  if ($('pa-year').querySelector(`option[value="${y}"]`)) paSetYear(y);
+});
+['pa-from', 'pa-to'].forEach(id => $(id).onchange = () => { $('pa-range').value = 'custom'; if ($('pa-from').value && $('pa-to').value) loadPeriodSales(); });
+['pa-group', 'pa-room', 'pa-source'].forEach(id => $(id).onchange = loadPeriodSales);
+['pa-metric', 'pa-occline'].forEach(id => $(id).onchange = () => PA && paChart());
+let paResize; addEventListener('resize', () => { clearTimeout(paResize); paResize = setTimeout(() => PA && currentTab === 'speriod' && paChart(), 200); });
+
 /* =============== 고객관리 =============== */
 async function loadCust() {
   let data;
@@ -2393,7 +2562,7 @@ $('a-myip').onclick = async () => {
 
 /* =============== 시작 =============== */
 const LOADERS = { cal: loadCal, pay: loadPay, refund: loadRefund, cancel: loadCancel, monthly: loadMonthly, opts: loadOpts,
-  sroom: loadRoomSales, smonth: loadSalesMonthly, sday: loadSalesDaily, scal: loadSalesCal, scost: loadCost, skpi: loadKpi, cust: loadCust, sms: loadSms,
+  sroom: loadRoomSales, speriod: loadPeriodSales, smonth: loadSalesMonthly, sday: loadSalesDaily, scal: loadSalesCal, scost: loadCost, skpi: loadKpi, cust: loadCust, sms: loadSms,
   settings: () => loadSettings('env'), smsset: () => loadSettings('sms'), rules: () => loadSettings('rules'),
   special: loadSpecial, closed: loadClosed, visits: loadVisits };
 async function loadMeta() { META = await api('/api/bk/settings'); }
@@ -2405,7 +2574,8 @@ async function init() {
   $('sd-month').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i + 1 === +TODAY.slice(5, 7) ? 'selected' : ''}>${i + 1}월</option>`).join('');
   document.querySelectorAll('.room-filter').forEach(s => { s.innerHTML = '<option value="">전체 객실</option>' + META.rooms.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join(''); });
   $('rs-year').innerHTML = '<option value="">연도 선택</option>' + years.map(v => `<option value="${v}">${v}년</option>`).join('');
-  $('rs-source').innerHTML ='<option value="">전체 유입경로</option>' + META.sources.map(s => `<option>${esc(s)}</option>`).join('');
+  $('pa-year').innerHTML = $('rs-year').innerHTML;
+  $('rs-source').innerHTML = $('pa-source').innerHTML = '<option value="">전체 유입경로</option>' + META.sources.map(s => `<option>${esc(s)}</option>`).join('');
   document.querySelectorAll('.pay-filter').forEach(s => { s.innerHTML = '<option value="">결제구분</option>' + META.payMethods.map(p => `<option>${p}</option>`).join(''); });
   $('cu-cat').innerHTML = '<option value="">전체 분류</option>' + (META.settings.customerCategories || []).map(c => `<option>${esc(c)}</option>`).join('');
   $('o-filter').innerHTML = '<option value="">전체 추가상품</option>' + META.options.map(o => `<option>${esc(o.name)} ${esc(o.detail)}</option>`).join('');

@@ -2413,16 +2413,22 @@ def _sales_source_rows(start, end, source=''):
         return [dict(r) for r in db().execute(sql, args).fetchall()]
 
 
+def _night_part(ci, co, start, end):
+    """기간 안에 든 박수 k 와 금액 나누는 함수. 입실일부터 누적으로 나눠(a박째 ~ b박째) 어떻게 쪼개도 합이 원래 금액과 같음"""
+    n = (co - ci).days
+    a, b = max(0, (start - ci).days), min(n, (end - ci).days)
+    if n < 1 or b <= a:
+        return 0, None
+    return b - a, (lambda v: round(v * b / n) - round(v * a / n))
+
+
 def _room_metrics(rows, start, end):
-    """예약 목록 → 객실별 금액. 금액은 (기간 안 박수 / 전체 박수)만큼 나눠 잡음"""
+    """예약 목록 → 객실별 금액. 금액은 기간 안 박수만큼 나눠 잡음"""
     out = {}
     for r in rows:
-        ci, co = date.fromisoformat(r['checkin']), date.fromisoformat(r['checkout'])
-        n = (co - ci).days
-        k = (min(co, end) - max(ci, start)).days
-        if n < 1 or k < 1:
+        k, part = _night_part(date.fromisoformat(r['checkin']), date.fromisoformat(r['checkout']), start, end)
+        if not k:
             continue
-        part = (lambda v: v) if k == n else (lambda v: round(v * k / n))
         m = out.setdefault(r['room_id'], dict.fromkeys(SALES_KEYS, 0))
         if r['status'] == 'confirmed':
             listed = r['room_amount'] + r['extra_amount'] + r['option_amount']
@@ -2540,11 +2546,11 @@ def room_sales(start, end, group='', room='', source=''):
         d, last = max(ci, s), min(co, e)
         if d >= last:
             continue
-        k = (last - d).days
+        part = _night_part(ci, co, s, e)[1]
         while d < last:
             weekday[{4: 'fri', 5: 'sat', 6: 'sun'}.get(d.weekday(), 'mid')] += 1
             d += timedelta(days=1)
-        by_source[r['source']] = by_source.get(r['source'], 0) + round(r['total'] * k / (co - ci).days)
+        by_source[r['source']] = by_source.get(r['source'], 0) + part(r['total'])
         if r['total'] <= 0:
             zero.append({'id': r['id'], 'code': r['code'], 'room': names.get(r['room_id'], r['room_id']),
                          'checkin': r['checkin'], 'name': r['name']})
@@ -2583,6 +2589,88 @@ def room_sales_yearly(group='', room='', source=''):
         t['groups'] = {g: sum(m['sales'] for rid, m in got.items() if sel[rid]['group'] == g) for g, _ in ROOM_GROUPS}
         out.append(t)
     return {'years': out, 'groups': [{'key': g, 'label': l} for g, l in ROOM_GROUPS]}
+
+
+def _period_buckets(s, e, unit):
+    """s~e(미포함)를 연 · 월 · 일 단위로 자름 (처음 · 끝은 조회 기간에 맞춰 잘림)"""
+    out, d = [], s
+    while d < e:
+        if unit == 'year':
+            nxt = date(d.year + 1, 1, 1)
+        elif unit == 'month':
+            nxt = _month_end(d.year, d.month) + timedelta(days=1)
+        else:
+            nxt = d + timedelta(days=1)
+        out.append((d, min(nxt, e)))
+        d = nxt
+    return out
+
+
+def _cash_by_day(start, end, ids, source=''):
+    """입금일(paid_at) 기준 날짜별 입금액 · 환불완료일 기준 환불액 — 예약 매출과 섞지 않는 실제 돈의 흐름"""
+    src = ' AND source = ?' if source else ''
+    args = [start.isoformat(), end.isoformat()] + ([source] if source else [])
+    paid, refund = {}, {}
+    with _lock:
+        for r in db().execute("SELECT substr(paid_at,1,10) d, room_id, paid FROM reservations WHERE paid > 0 "
+                              "AND status IN ('confirmed','cancelled') AND paid_at >= ? AND paid_at < ?" + src, args):
+            if r['room_id'] in ids:
+                paid[r['d']] = paid.get(r['d'], 0) + r['paid']
+        for r in db().execute("SELECT substr(refund_done_at,1,10) d, room_id, refund FROM reservations WHERE refund_status='done' "
+                              "AND refund_done_at >= ? AND refund_done_at < ?" + src, args):
+            if r['room_id'] in ids:
+                refund[r['d']] = refund.get(r['d'], 0) + r['refund']
+    return paid, refund
+
+
+def period_sales(start, end, unit='month', group='', room='', source=''):
+    """기간별 매출분석: 연별 · 월별 · 일별 매출 · 입금 · 건수 · 박수 · 가동률 + 전년 같은 기간 비교
+    매출 · 박수는 숙박한 날 기준(1박씩 나눔), 입금(cash)은 입금일 기준으로 따로"""
+    if unit not in ('year', 'month', 'day'):
+        unit = 'month'
+    s, e = parse_date(start, '시작일'), parse_date(end, '종료일') + timedelta(days=1)
+    if e <= s:
+        raise BookingError('종료일은 시작일 이후여야 합니다')
+    if unit == 'day' and (e - s).days > 400:
+        raise BookingError('일별은 400일 이내로 조회해 주세요 (월별로 보세요)')
+    if (e - s).days > 7400:
+        raise BookingError('조회 기간은 20년 이내로 해 주세요')
+    prices, settings = load_prices(), load_settings()
+    ps, pe = _year_back(s), _year_back(e)
+    rows, prev_rows = _sales_source_rows(s, e, source), _sales_source_rows(ps, pe, source)
+    catalog = _room_catalog(prices, settings, {r['room_id'] for r in rows + prev_rows})
+    sel = {c['id']: c for c in catalog if (not group or c['group'] == group) and (not room or c['id'] == room)}
+    rows = [r for r in rows if r['room_id'] in sel]
+    prev_rows = [r for r in prev_rows if r['room_id'] in sel]
+    cash, refund = _cash_by_day(s, e, sel, source)
+    pcash, prefund = _cash_by_day(ps, pe, sel, source)
+
+    def metrics(rs, bs, be):
+        got = _room_metrics(rs, bs, be)
+        return _finish(_sum_metrics([dict(got.get(rid, dict.fromkeys(SALES_KEYS, 0)), avail=c['units'] * (be - bs).days)
+                                     for rid, c in sel.items()]), 0)
+
+    def money(days, bs, be):
+        a, b = bs.isoformat(), be.isoformat()
+        return sum(v for d, v in days.items() if a <= d < b)
+
+    buckets = []
+    for bs, be in _period_buckets(s, e, unit):
+        pbs, pbe = _year_back(bs), _year_back(be)
+        t, l = metrics(rows, bs, be), metrics(prev_rows, pbs, pbe)
+        t['cash'], t['cash_refund'] = money(cash, bs, be), money(refund, bs, be)
+        l['cash'], l['cash_refund'] = money(pcash, pbs, pbe), money(prefund, pbs, pbe)
+        buckets.append({'start': bs.isoformat(), 'end': (be - timedelta(days=1)).isoformat(), 'this': t, 'last': l})
+    total, last = metrics(rows, s, e), metrics(prev_rows, ps, pe)  # 건수는 기간 전체에서 한 번만 셈
+    total['cash'], total['cash_refund'] = sum(cash.values()), sum(refund.values())
+    last['cash'], last['cash_refund'] = sum(pcash.values()), sum(prefund.values())
+    # 검증: 칸(연 · 월 · 일)을 더한 금액 · 박수 = 기간 전체로 바로 계산한 값
+    keys = ('sales', 'nights', 'paid', 'unpaid', 'discount', 'refund', 'penalty', 'cash')
+    check = {'ok': all(sum(b['this'][k] for b in buckets) == total[k] for k in keys),
+             'buckets_sales': sum(b['this']['sales'] for b in buckets), 'total_sales': total['sales']}
+    return {'unit': unit, 'start': s.isoformat(), 'end': (e - timedelta(days=1)).isoformat(),
+            'prev_start': ps.isoformat(), 'prev_end': (pe - timedelta(days=1)).isoformat(),
+            'buckets': buckets, 'total': total, 'last': last, 'check': check}
 
 
 def room_sales_monthly(year, group='', room='', source=''):
@@ -2848,6 +2936,8 @@ def handle_admin(method, path, query, body):
             return 200, cost_report(int(q('year')))
         if path == '/api/bk/sales/rooms':
             return 200, room_sales(q('from'), q('to'), q('group') or '', q('room') or '', q('source') or '')
+        if path == '/api/bk/sales/period':
+            return 200, period_sales(q('from'), q('to'), q('unit') or 'month', q('group') or '', q('room') or '', q('source') or '')
         if path == '/api/bk/sales/rooms/yearly':
             return 200, room_sales_yearly(q('group') or '', q('room') or '', q('source') or '')
         if path == '/api/bk/sales/rooms/monthly':
