@@ -23,7 +23,8 @@
   .wrap { max-width:880px; margin:0 auto; padding:0 18px; }
   .panel { background:#fff; border-radius:0 0 16px 16px; padding:20px; box-shadow:0 3px 14px rgba(13,60,97,.07); }
   .step { margin-bottom:26px; }
-  .step-h { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:800; margin-bottom:12px; }
+  .step-h { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; font-size:17px; font-weight:800; margin-bottom:12px; }
+  .step-h .hint { flex-basis:100%; }
   .step-h .no { width:26px; height:26px; border-radius:50%; background:var(--blue); color:#fff; font-size:14px; display:flex; align-items:center; justify-content:center; }
   .hint { font-size:13px; color:var(--gray); line-height:1.6; }
   .notice-box { background:var(--sky); border-radius:12px; padding:12px 14px; font-size:13.5px; line-height:1.7; color:var(--blue-deep); margin-bottom:16px; }
@@ -38,7 +39,8 @@
   .cal-head b { font-size:17px; }
   .cal-head button { width:38px; height:38px; border-radius:50%; border:1.5px solid var(--line); background:#fff; font-size:17px; cursor:pointer; }
   .cal-head button:disabled { opacity:.3; cursor:default; }
-  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  /* minmax(0,1fr): 칸 안의 긴 할인 문구 때문에 칸이 넓어져 토요일이 화면 밖으로 밀리던 문제 방지 */
+  .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
   .cal .dow { text-align:center; font-size:12.5px; font-weight:700; color:var(--gray); padding:4px 0; }
   .cal .dow:first-child { color:var(--red); } .cal .dow:last-child { color:var(--sat); }
   .day { min-height:62px; border-radius:10px; border:1.5px solid transparent; background:#f7fafc; padding:5px 4px; text-align:center; cursor:pointer; position:relative; font-family:inherit; color:inherit; }
@@ -140,10 +142,79 @@
   .err { color:var(--red); font-size:13.5px; margin-top:8px; min-height:18px; }
   .toast { position:fixed; left:50%; bottom:100px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 22px; border-radius:50px; font-size:14px; opacity:0; pointer-events:none; transition:.3s; z-index:99; max-width:90%; text-align:center; }
   .toast.show { opacity:1; }
+  /* 쉬운 예약: 진행 단계 · 지금 할 일 안내 · 박수 버튼 · 전체 동의 */
+  .help-call { max-width:880px; margin:0 auto; padding:10px 18px 0; font-size:13.5px; color:var(--gray); text-align:center; }
+  .help-call a { color:var(--blue-deep); font-weight:800; }
+  .progress { display:flex; gap:4px; margin-bottom:16px; }
+  .progress span { flex:1; text-align:center; font-size:12.5px; font-weight:700; color:#9aa8b3; padding:8px 2px 6px; border-bottom:4px solid var(--line); }
+  .progress span.done { color:var(--blue); border-color:#9cc9e6; }
+  .progress span.now { color:var(--blue-deep); border-color:var(--blue); }
+  .guide { background:#fff8e1; border:2px solid #f5c542; border-radius:14px; padding:14px 16px; margin-bottom:12px; font-size:16.5px; font-weight:800; line-height:1.5; color:#5b4200; }
+  .guide small { display:block; font-size:13px; font-weight:500; color:#7a6420; margin-top:2px; }
+  .quick-n { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .quick-n button { flex:1; min-width:60px; padding:11px 4px; border-radius:10px; border:2px solid var(--blue); background:#fff; color:var(--blue-deep); font-size:15px; font-weight:800; cursor:pointer; font-family:inherit; }
+  .quick-n button:active { background:var(--sky); }
+  .guide .reset { margin-top:8px; background:none; border:0; color:#7a6420; text-decoration:underline; font-size:13px; cursor:pointer; font-family:inherit; padding:0; }
+  .room.can { cursor:pointer; }
+  .agree-all { display:flex; align-items:center; gap:10px; border:2px solid var(--blue); background:var(--sky); border-radius:12px; padding:14px; font-size:16px; font-weight:800; cursor:pointer; margin-bottom:10px; }
+  .agree-all input { width:22px; height:22px; }
+  .policy details { margin-top:6px; } .policy summary { font-size:13px; color:var(--blue); cursor:pointer; }
+  .bar-info .need { display:block; font-size:15px; font-weight:800; color:var(--blue-deep); }
   @media (max-width:560px) {
+    .wrap { padding:0 10px; } .tabs { padding:14px 10px 0; } .panel { padding:16px 12px; }
     .room img { width:86px; height:70px; }
-    .day { min-height:54px; } .day .s { font-size:10px; }
-    .room { flex-wrap:wrap; } .room-pick { width:100%; } .pick-btn { width:100%; }
+    .cal { gap:3px; }
+    .day { min-height:54px; padding:5px 1px; } .day .d { font-size:15.5px; }
+    .day .s { display:none; } .day.full .s { display:block; font-size:10.5px; }
+    .day .sn { display:none; } .day.peak::after, .day.sale::before { display:none; }
+    .day .p { font-size:11px; letter-spacing:-.3px; }
+    .room { flex-wrap:wrap; } .room-pick { width:100%; } .pick-btn { width:100%; padding:13px; font-size:15px; }
+    .bar-inner { padding:10px 12px; } .btn { padding:15px 20px; }
+  }
+
+  /* 어르신도 쉽게: 글씨 · 누르는 곳을 크게 (위 설정을 덮어씀) */
+  .help-call { font-size:16px; padding-top:12px; }
+  .help-call a { display:inline-block; margin-top:6px; background:#fff; border:2px solid var(--blue); border-radius:50px; padding:8px 18px; text-decoration:none; font-size:17px; }
+  .tabs button { font-size:17px; padding:14px; }
+  .progress span { font-size:14px; }
+  .notice-box { font-size:15px; }
+  .step-h { font-size:20px; } .step-h .no { width:30px; height:30px; font-size:16px; }
+  .hint { font-size:14.5px; }
+  .guide { font-size:19px; padding:16px 18px; }
+  .guide small { font-size:15px; }
+  .quick-n button { font-size:18px; padding:14px 4px; }
+  .quick-n button small { font-size:13px; }
+  .guide .reset { font-size:15px; margin-top:10px; }
+  .picked label { font-size:13.5px; } .picked b { font-size:17px; }
+  .cal-head b { font-size:19px; }
+  .cal-head button { width:auto; height:42px; border-radius:50px; padding:0 14px; font-size:15px; font-weight:700; font-family:inherit; color:var(--blue-deep); border-color:var(--blue); }
+  .cal .dow { font-size:15px; }
+  .day { min-height:68px; } .day .d { font-size:18px; } .day .p { font-size:12.5px; }
+  .legend { font-size:14px; }
+  .day-rooms h4 { font-size:16px; } .day-rooms table { font-size:15px; }
+  .group-t { font-size:18px; }
+  .room-info h4 { font-size:19px; } .room-meta { font-size:14.5px; } .room-price { font-size:19px; }
+  .badge { font-size:12.5px; }
+  .pick-btn { font-size:17px; padding:14px 18px; }
+  .opt-row { font-size:15.5px; } .opt-row select { font-size:16.5px; padding:10px; min-width:110px; }
+  .more-opts summary { font-size:15.5px; font-weight:700; color:var(--blue-deep); cursor:pointer; padding:6px 0; }
+  .field label { font-size:17px; } .field input, .field textarea { font-size:19px; padding:15px; }
+  .agree { font-size:16px; } .agree input { width:24px; height:24px; }
+  .agree-all { font-size:19px; padding:16px; } .agree-all input { width:28px; height:28px; }
+  .policy summary { font-size:15px; } .policy pre { font-size:14.5px; }
+  .sum-table { font-size:16px; } .sum-table .sub td { font-size:14px; } .sum-table .tot td { font-size:21px; }
+  .bar-info { font-size:14.5px; } .bar-info b { font-size:21px; } .bar-info .need { font-size:17px; }
+  .btn { font-size:18px; }
+  .done h2 { font-size:25px; } .done-box { font-size:17px; } .done-box .code { font-size:22px; }
+  .bank b { font-size:19px; } .copy { font-size:14px; padding:6px 12px; }
+  .toast { font-size:16px; bottom:110px; }
+  @media (max-width:560px) {
+    .day { min-height:60px; } .day .d { font-size:18px; } .day .p { font-size:12px; letter-spacing:-.4px; }
+    .day.full .s { font-size:12px; }
+    .room-info h4 { font-size:18px; }
+    .pick-btn { font-size:17px; }
+    .opt-row { flex-wrap:wrap; } .opt-row select { width:100%; }
+    .btn { padding:15px 18px; }
   }
 </style>
 </head>
@@ -153,6 +224,7 @@
   <h1>동해카라반펜션 <small>실시간 예약</small></h1>
   <a href="index.html">← 홈페이지</a>
 </div></div>
+<p class="help-call">예약이 어려우시면 전화 주세요. 친절히 도와드립니다.<br><a href="tel:010-4589-1415">📞 전화로 예약하기 010-4589-1415</a></p>
 
 <div class="tabs">
   <button class="on" data-tab="book">예약하기</button>
@@ -170,23 +242,25 @@
     </div>
 
     <div id="book-form" hidden>
+      <div class="progress" id="progress"><span>① 날짜</span><span>② 객실</span><span>③ 예약자 정보</span><span>④ 예약 완료</span></div>
       <div class="notice-box" id="notice"></div>
 
       <div class="step">
         <div class="step-h"><span class="no">1</span>날짜 선택</div>
+        <div class="guide" id="guide"></div>
         <div class="picked">
-          <div><label>입실</label><b id="ci-text">날짜 선택</b></div>
-          <div><label>퇴실</label><b id="co-text">-</b></div>
+          <div><label>도착하는 날 (입실)</label><b id="ci-text">날짜 선택</b></div>
+          <div><label>떠나는 날 (퇴실)</label><b id="co-text">-</b></div>
           <div class="nights" id="nights-text">-</div>
         </div>
         <div class="cal-head">
-          <button id="cal-prev" aria-label="이전 달">‹</button>
+          <button id="cal-prev" aria-label="이전 달">‹ 이전 달</button>
           <b id="cal-title"></b>
-          <button id="cal-next" aria-label="다음 달">›</button>
+          <button id="cal-next" aria-label="다음 달">다음 달 ›</button>
         </div>
         <div class="cal" id="cal"></div>
         <div class="day-rooms" id="day-rooms" hidden></div>
-        <div class="legend"><span>숫자: 예약 가능 객실 수 · 최저 1박 요금</span><span style="color:#c05621">성수기</span><span style="color:var(--red)">일 · 공휴일</span><span>입실일 → 퇴실일 순서로 눌러 주세요</span></div>
+        <div class="legend"><span>날짜 아래 금액: 그날 가장 싼 객실의 1박 요금</span><span style="color:var(--red)">분홍 칸: 할인 날짜</span><span>마감: 모든 객실 예약 완료</span></div>
       </div>
 
       <div class="step" id="step-rooms" hidden>
@@ -195,31 +269,33 @@
       </div>
 
       <div class="step" id="step-info" hidden>
-        <div class="step-h"><span class="no">3</span>예약자 정보</div>
-        <div class="field"><label>예약자 이름</label><input id="f-name" maxlength="30" autocomplete="name" placeholder="홍길동"></div>
-        <div class="field"><label>휴대폰 번호 <small class="hint">(예약 안내 문자가 발송됩니다)</small></label><input id="f-phone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-0000-0000"></div>
-        <div class="field"><label>요청사항 <small class="hint">(선택)</small></label><textarea id="f-request" maxlength="500" placeholder="예: 도착 예정 시간, 차량 대수 등"></textarea></div>
+        <div class="step-h"><span class="no">3</span>예약하시는 분 정보</div>
+        <div class="field"><label>이름</label><input id="f-name" maxlength="30" autocomplete="name" placeholder="예: 홍길동"></div>
+        <div class="field"><label>휴대폰 번호 <small class="hint">(숫자만 누르세요 · 예약 안내 문자가 갑니다)</small></label><input id="f-phone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="예: 01012345678"></div>
+        <div class="field"><label>요청사항 <small class="hint">(없으면 비워 두세요)</small></label><textarea id="f-request" maxlength="500" placeholder="예: 도착 예정 시간, 차량 대수 등"></textarea></div>
         <input class="hp" id="f-website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-        <div class="step-h" style="margin-top:20px"><span class="no">4</span>결제 금액 확인</div>
+        <div class="step-h" style="margin-top:20px"><span class="no">4</span>금액 확인</div>
         <table class="sum-table" id="sum-table"></table>
         <p class="hint" style="margin:8px 0 16px">결제는 <b>무통장입금</b>입니다. 예약 후 <b id="dep-hours"></b>시간 안에 입금해 주셔야 예약이 확정되며<span id="dep-night"></span>, 기한 내 미입금 시 자동 취소됩니다.</p>
 
+        <p class="hint" style="margin-bottom:8px">마지막으로 아래 네모 칸을 눌러 체크한 뒤, 맨 아래 <b>[예약하기]</b>를 누르세요.</p>
+        <label class="agree-all"><input type="checkbox" id="ag-all"> 아래 내용에 모두 동의합니다</label>
         <div class="policy">
           <label class="agree"><input type="checkbox" id="ag-notice"> 이용 안내를 확인했습니다 (필수)</label>
-          <pre id="notice-text"></pre>
+          <details><summary>내용 보기</summary><pre id="notice-text"></pre></details>
         </div>
         <div class="policy">
           <label class="agree"><input type="checkbox" id="ag-refund"> 취소 · 환불 규정에 동의합니다 (필수)</label>
-          <pre id="refund-text"></pre>
+          <details><summary>내용 보기</summary><pre id="refund-text"></pre></details>
         </div>
         <div class="policy">
           <label class="agree"><input type="checkbox" id="ag-privacy"> 개인정보 수집 · 이용에 동의합니다 (필수)</label>
-          <pre>· 수집 항목: 이름, 휴대폰 번호, 요청사항 (취소 시 환불 계좌 · 예금주)
+          <details><summary>내용 보기</summary><pre>· 수집 항목: 이름, 휴대폰 번호, 요청사항 (취소 시 환불 계좌 · 예금주)
 · 이용 목적: 예약 접수 · 확인, 입금 · 이용 안내 문자 발송, 취소 · 환불 처리
 · 보유 기간: 이용일로부터 5년 (전자상거래법에 따른 계약 · 결제 기록 보관) 후 파기
 · 처리 위탁: 알리고(문자 발송), 오라클 클라우드(예약 정보 보관, 서버 위치 대한민국)
-· 동의를 거부할 수 있으며, 거부하시면 온라인 예약은 할 수 없습니다 (전화 예약 가능).</pre>
+· 동의를 거부할 수 있으며, 거부하시면 온라인 예약은 할 수 없습니다 (전화 예약 가능).</pre></details>
           <p class="hint" style="margin-top:6px"><a href="privacy.html" target="_blank" rel="noopener"><b>개인정보 처리방침 전체 보기</b></a></p>
         </div>
         <p class="err" id="submit-err"></p>
@@ -393,7 +469,10 @@ $('cal').addEventListener('click', e => {
   updatePicked();
   renderCalendar();
   if (co) searchRooms();
-  else { $('step-rooms').hidden = true; $('step-info').hidden = true; clearPicks(); }
+  else {
+    $('step-rooms').hidden = true; $('step-info').hidden = true; clearPicks();
+    $('guide').scrollIntoView({ behavior: 'smooth', block: 'start' });  // 박수 버튼이 보이게
+  }
 });
 
 $('cal-prev').onclick = () => { viewMonth = shiftMonth(viewMonth, -1); loadCalendar(); };
@@ -403,7 +482,47 @@ function updatePicked() {
   $('ci-text').textContent = ci ? fmt(ci) : '날짜 선택';
   $('co-text').textContent = co ? fmt(co) : (ci ? '퇴실일 선택' : '-');
   $('nights-text').textContent = ci && co ? `${diffDays(ci, co)}박` : '-';
+  updateGuide();
 }
+
+// 지금 무엇을 눌러야 하는지 한 줄로 안내 (전화 문의 "어떻게 예약해요?" 줄이기)
+function updateGuide() {
+  const n = Object.keys(picked).length;
+  let html;
+  if (!ci) {
+    html = `👆 달력에서 <u>도착하는 날짜</u>를 눌러 주세요<small>날짜 아래 금액은 그날 가장 싼 객실의 하룻밤 요금입니다</small>`;
+  } else if (!co) {
+    const btns = [];
+    for (let k = 1; k <= Math.min(INFO.maxNights, 4); k++) {
+      const d = addDays(ci, k);
+      if (d <= addDays(INFO.openUntil, 1)) btns.push(`<button data-nights="${k}">${k}박<br><small style="font-weight:500">~${fmt(d)}</small></button>`);
+    }
+    html = `👆 ${fmt(ci)} 도착 — 며칠 묵으실지 눌러 주세요<small>1박 = 하룻밤 자고 다음 날 떠나기 · 달력에서 떠나는 날을 눌러도 됩니다</small>
+      <div class="quick-n">${btns.join('')}</div><button class="reset" data-reset>도착 날짜 다시 고르기</button>`;
+  } else if (!n) {
+    html = `👇 ${fmt(ci)} ~ ${fmt(co)} (${diffDays(ci, co)}박) — 아래에서 <u>묵으실 방</u>을 골라 [이 객실 선택]을 누르세요<br><button class="reset" data-reset>날짜 바꾸기</button>`;
+  } else {
+    html = `✅ ${fmt(ci)} ~ ${fmt(co)} · 객실 ${n}개 선택 — 아래로 내려 <u>이름 · 휴대폰 번호</u>를 적어 주세요<br><button class="reset" data-reset>날짜 바꾸기</button>`;
+  }
+  $('guide').innerHTML = html;
+  const stage = !co ? 0 : !n ? 1 : 2;
+  document.querySelectorAll('#progress span').forEach((s, i) => { s.className = i < stage ? 'done' : i === stage ? 'now' : ''; });
+}
+
+$('guide').addEventListener('click', e => {
+  const q = e.target.closest('[data-nights]');
+  if (q) {
+    co = addDays(ci, +q.dataset.nights);
+    updatePicked(); renderCalendar(); searchRooms();
+    return;
+  }
+  if (e.target.closest('[data-reset]')) {
+    ci = co = null;
+    clearPicks(); updatePicked(); renderCalendar();
+    $('step-rooms').hidden = true; $('step-info').hidden = true;
+    $('guide').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
 
 function clearPicks() { Object.keys(picked).forEach(k => delete picked[k]); lastQuote = null; updateBar(); }
 
@@ -431,7 +550,7 @@ function renderRooms() {
     html += `<div class="group-t">${label}</div>`;
     list.forEach(r => {
       const sel = picked[r.id];
-      html += `<div class="room ${sel ? 'sel' : ''} ${r.available ? '' : 'off'}" data-id="${r.id}">
+      html += `<div class="room ${sel ? 'sel' : ''} ${r.available ? (sel ? '' : 'can') : 'off'}" data-id="${r.id}">
         <img src="images/rooms/${r.id}/1.jpg" onerror="this.onerror=null;this.src='${esc(r.cover)}'" alt="${esc(r.name)}" loading="lazy">
         <div class="room-info">
           <h4>${esc(r.name)} <span class="badge">${esc(r.badge)}</span>
@@ -440,7 +559,7 @@ function renderRooms() {
           <p class="room-price">${r.base_amount > r.room_amount ? `<s class="was">${won(r.base_amount)}원</s>` : ''}${won(r.room_amount)}원${r.base_amount > r.room_amount ? `<span class="off-pct">${offPct(r.base_amount, r.room_amount)} 할인</span>` : ''} <small>/ ${r.nights.length}박 (기준인원)</small></p>
           ${sel ? roomOptionsHtml(r, sel) : ''}
         </div>
-        <div class="room-pick"><button class="pick-btn" ${r.available ? '' : 'disabled'}>${sel ? '✓ 선택됨' : (r.available ? '선택' : '마감')}</button></div>
+        <div class="room-pick"><button class="pick-btn" ${r.available ? '' : 'disabled'}>${sel ? '✓ 선택됨 (취소하려면 누르기)' : (r.available ? '이 객실 선택' : '예약 마감')}</button></div>
       </div>`;
     });
   });
@@ -453,8 +572,12 @@ function roomOptionsHtml(r, sel) {
     const extra = n > r.std && r.extraPerson ? ` (+${won((n - r.std) * r.extraPerson * r.nights.length)}원)` : '';
     guestOpts += `<option value="${n}" ${n === sel.guests ? 'selected' : ''}>${n}명${extra}</option>`;
   }
-  let html = `<div class="room-opts"><div class="opt-row"><span>👥 인원 <small class="hint">(영·유아 포함)</small></span><select data-guests="${r.id}">${guestOpts}</select></div>`;
-  INFO.options.filter(o => !(o.rooms || []).length || o.rooms.includes(r.id)).forEach(o => {  // 객실별로 고를 수 있는 옵션만
+  let html = `<div class="room-opts"><div class="opt-row"><span>👥 몇 분이 오시나요? <small class="hint">(아기 포함)</small></span><select data-guests="${r.id}">${guestOpts}</select></div>`;
+  const opts = INFO.options.filter(o => !(o.rooms || []).length || o.rooms.includes(r.id));  // 객실별로 고를 수 있는 옵션만
+  // 추가 옵션은 접어 둠 (어르신 화면이 복잡하지 않게) — 펼쳤거나 이미 고른 게 있으면 펼친 채로
+  if (opts.length) html += `<details class="more-opts" data-room="${r.id}" ${sel.optsOpen || Object.values(sel.options).some(q => q > 0) ? 'open' : ''}>
+    <summary>➕ ${esc(opts.map(o => o.name.replace(/\(.*\)/, '')).filter((v, i, a) => a.indexOf(v) === i).join(' · '))} 추가하기 (안 해도 됩니다)</summary><div class="room-opts" style="border:0;margin-top:0">`;
+  opts.forEach(o => {
     const q = sel.options[o.i] || 0;
     // 남은 수량: 하루 수량 제한에서 다른 손님 예약분과 이번에 다른 객실에서 고른 수량을 뺀 만큼만 고를 수 있음
     const otherPicked = Object.entries(picked).reduce((a, [id, p]) => a + (id === r.id ? 0 : p.options[o.i] || 0), 0);
@@ -466,11 +589,17 @@ function roomOptionsHtml(r, sel) {
     html += `<div class="opt-row"><span>${o.price ? '🔥' : '🎮'} ${esc(o.name)} <small class="hint">${esc(o.detail)} · ${note}${leftNote}</small></span>
       <select data-opt="${r.id}" data-i="${o.i}" ${nums.length === 1 ? 'disabled' : ''}>${nums.map(n => `<option value="${n}" ${n === q ? 'selected' : ''}>${n ? n + '개' : (nums.length === 1 ? '마감' : '선택 안 함')}</option>`).join('')}</select></div>`;
   });
+  if (opts.length) html += '</div></details>';
   return html + '</div>';
 }
+$('room-list').addEventListener('toggle', e => {
+  const id = e.target.dataset && e.target.dataset.room;
+  if (id && picked[id]) picked[id].optsOpen = e.target.open;
+}, true);
 
 $('room-list').addEventListener('click', e => {
-  const btn = e.target.closest('.pick-btn');
+  // 선택 버튼뿐 아니라 아직 안 고른 객실 카드 아무 곳이나 눌러도 선택
+  const btn = e.target.closest('.pick-btn') || e.target.closest('.room.can');
   if (!btn || btn.disabled) return;
   const id = btn.closest('.room').dataset.id;
   const r = ROOMS.find(x => x.id === id);
@@ -494,6 +623,7 @@ function onPickChange() {
   const has = Object.keys(picked).length > 0;
   $('step-info').hidden = !has;
   lastQuote = null;
+  updateGuide();
   updateBar();
   clearTimeout(quoteTimer);
   if (has) quoteTimer = setTimeout(refreshQuote, 250);
@@ -523,14 +653,31 @@ async function refreshQuote() {
 }
 
 /* ---------- 하단 예약 버튼 ---------- */
+// 아래 고정 줄: 아직 할 일이 남았으면 그 단계를 알려 주고, 버튼은 그 위치로 이동
 function updateBar() {
   const n = Object.keys(picked).length;
-  const show = !$('tab-book').hidden && !$('book-form').hidden && n > 0;
+  const show = !$('tab-book').hidden && !$('book-form').hidden;
   $('bar').hidden = !show;
   if (!show) return;
+  const btn = $('submit-btn');
+  if (!n) {
+    const need = !ci ? '도착하는 날짜를 골라 주세요' : !co ? '며칠 묵으실지 골라 주세요' : '묵으실 방을 골라 주세요';
+    $('bar-info').innerHTML = `<span class="need">${need}</span>${ci && co ? `${fmt(ci)} ~ ${fmt(co)}` : '다음 단계'}`;
+    btn.textContent = co ? '객실 보기 ↓' : '날짜 고르기 ↑';
+    btn.dataset.go = co ? 'step-rooms' : 'guide';
+    btn.disabled = false;
+    return;
+  }
+  delete btn.dataset.go;
+  btn.textContent = '예약하기';
   $('bar-info').innerHTML = `${fmt(ci)} ~ ${fmt(co)} · 객실 ${n}개<b>${lastQuote ? won(lastQuote.total) + '원' : '계산 중...'}</b>`;
-  $('submit-btn').disabled = !lastQuote;
+  btn.disabled = !lastQuote;
 }
+
+// 전체 동의 ↔ 필수 동의 3개
+const AGREES = ['ag-notice', 'ag-refund', 'ag-privacy'];
+$('ag-all').onchange = e => AGREES.forEach(id => { $(id).checked = e.target.checked; });
+AGREES.forEach(id => $(id).onchange = () => { $('ag-all').checked = AGREES.every(a => $(a).checked); });
 
 $('f-phone').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g, '').slice(0, 11);
@@ -538,13 +685,15 @@ $('f-phone').addEventListener('input', e => {
 });
 
 $('submit-btn').onclick = async () => {
+  const go = $('submit-btn').dataset.go;
+  if (go) { $(go).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const err = $('submit-err');
   err.textContent = '';
   const name = $('f-name').value.trim(), phone = $('f-phone').value.replace(/\D/g, '');
   const fail = (msg, el) => { err.textContent = msg; toast(msg); (el || err).scrollIntoView({ behavior: 'smooth', block: 'center' }); el && el.focus && el.focus(); };
   if (!name) return fail('예약자 이름을 입력해 주세요', $('f-name'));
   if (!/^01\d{8,9}$/.test(phone)) return fail('휴대폰 번호를 정확히 입력해 주세요', $('f-phone'));
-  if (!$('ag-notice').checked || !$('ag-refund').checked || !$('ag-privacy').checked) return fail('필수 항목에 모두 동의해 주세요', $('ag-notice'));
+  if (!AGREES.every(a => $(a).checked)) return fail('"모두 동의합니다" 네모 칸을 눌러 체크해 주세요', $('ag-all'));
   if (!confirm(`${fmt(ci)} ~ ${fmt(co)} (${diffDays(ci, co)}박)\n총 ${won(lastQuote.total)}원\n\n이대로 예약할까요?`)) return;
 
   const btn = $('submit-btn');
@@ -658,6 +807,7 @@ function showCancel(r) {
   const nd = INFO.nightDeposit || {};
   $('dep-night').textContent = nd.enabled && nd.start !== nd.end ? ` (밤 ${nd.start}시 ~ 아침 ${nd.end}시는 시간에서 빠집니다)` : '';
   viewMonth = monthOf(INFO.today);
+  updatePicked(); updateBar();
   if (!(await applyQuery())) loadCalendar();
 })();
 
