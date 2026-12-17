@@ -3,8 +3,9 @@
  *
  * 지금은 "정해진 답변형"입니다. 객실 · 인원 · 요금은 data/prices.json, 시설 · 관광지 · 자주 묻는 질문은
  * data/site.json 에서 읽어 답하므로, 관리자 화면에서 요금을 바꾸면 도우미 답도 같이 바뀝니다.
- * 모르는 내용은 지어내지 않고 전화 문의로 안내하며, 예약 확정 · 빈 객실 여부는 말하지 않습니다
- * (빈 객실은 실시간 예약 화면에서만 확인).
+ * 모르는 내용은 지어내지 않고 전화 문의로 안내합니다.
+ * 날짜가 든 질문("12월 25일 구름 예약")은 예약 서버에서 빈 방을 확인해 날짜 · 방이 골라진 예약 화면으로 보냅니다
+ * (예약 확정은 손님이 예약 화면에서 이름 · 휴대폰 입력 후).
  *
  * 나중에 진짜 AI(Claude 등)를 붙일 때:
  *   1) 예약 서버(server.py)에 POST /api/public/chat 을 만들고 API 키는 서버에만 둡니다 (이 파일 · GitHub 에 키 넣지 않기).
@@ -231,6 +232,143 @@
     return null;
   }
 
+  /* ---------- 날짜로 예약 ("12월 25일 구름방 예약해줘") ----------
+   * 날짜 · 박수 · 객실 · 인원을 읽어 예약 서버에서 빈 방을 확인하고,
+   * 날짜와 방이 미리 골라진 예약 화면(reserve.html?ci=&co=&room=&n=)으로 보냄.
+   * 이름 · 휴대폰 · 동의는 손님이 예약 화면에서 직접 (도우미가 대신 예약하지 않음). */
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const WD = '일월화수목금토';
+  const md = s => { const d = new Date(s + 'T00:00'); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`; };
+  const plus = (s, n) => { const d = new Date(s + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+
+  // 날짜 읽기: "12월 25일", "12/25", "25일", "25~27일", "크리스마스", "내일", "이번 주 토요일", "다음주 금요일", "주말"
+  function parseDates(raw) {
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const today = ymd(now);
+    let t = raw.replace(/\s+/g, ' ');
+    let nights = 0;
+    // "1박2일" · "2박 3일" · "2박" · "하룻밤" (먼저 읽고 지워서 '2일'을 날짜로 읽지 않게)
+    t = t.replace(/(\d)\s*박(\s*\d\s*일)?/g, (_, n) => { nights = +n; return ' '; });
+    if (/하룻\s?밤|하루\s?(만|자고)/.test(t)) nights = nights || 1;
+    // 월 · 일 → 오늘 이후의 가장 가까운 날짜 (지난 날짜면 내년)
+    const mk = (m, d) => {
+      if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+      let y = now.getFullYear();
+      let dt = new Date(y, m - 1, d);
+      if (dt.getMonth() !== m - 1) return null;
+      if (dt < now) dt = new Date(y + 1, m - 1, d);
+      return ymd(dt);
+    };
+    let ci = null, co = null, m;
+    if ((m = t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?(?:\s*(?:~|-|부터)\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일)?/))) {
+      ci = mk(+m[1], +m[2]);
+      if (ci && m[4]) co = mk(+(m[3] || m[1]), +m[4]);
+    } else if ((m = t.match(/(?:^|[^\d])(\d{1,2})\s*[/.]\s*(\d{1,2})(?:\s*(?:~|-|부터)\s*(?:(\d{1,2})\s*[/.]\s*)?(\d{1,2}))?(?![\d.])/))) {
+      ci = mk(+m[1], +m[2]);
+      if (ci && m[4]) co = mk(+(m[3] || m[1]), +m[4]);
+    } else if ((m = t.match(/(?:^|[^\d])(\d{1,2})\s*일?\s*(?:~|-|부터)\s*(\d{1,2})\s*일/) || t.match(/(?:^|[^\d월])(\d{1,2})\s*일(?!\s*(?:동안|간))/))) {
+      // 월 없이 "25일" → 이번 달, 지났으면 다음 달
+      const d = +m[1];
+      let dt = new Date(now.getFullYear(), now.getMonth(), d);
+      if (dt < now || dt.getDate() !== d) dt = new Date(now.getFullYear(), now.getMonth() + 1, d);
+      if (dt.getDate() === d) {
+        ci = ymd(dt);
+        if (m[2]) { const e = new Date(dt); e.setDate(+m[2]); if (e <= dt) e.setMonth(e.getMonth() + 1); co = ymd(e); }
+      }
+    } else if (/크리스마스|성탄/.test(t)) {
+      ci = mk(12, /이브/.test(t) ? 24 : 25);
+    } else if (/오늘|당일/.test(t)) ci = today;
+    else if (/글피/.test(t)) ci = plus(today, 3);
+    else if (/모레/.test(t)) ci = plus(today, 2);
+    else if (/내일/.test(t)) ci = plus(today, 1);
+    else if ((m = t.match(/(다다음|이번|다음|담)?\s*주?\s*(월|화|수|목|금|토|일)\s*(?:요일|욜)/)) || (m = t.match(/(다다음|이번|다음|담)?\s*주말/))) {
+      const w = m[2] ? WD.indexOf(m[2]) : 6;   // '주말'은 토요일 입실
+      const k = { 이번: 0, 다음: 1, 담: 1, 다다음: 2 }[m[1]];
+      if (k === undefined) ci = plus(today, (w - now.getDay() + 7) % 7);   // 요일만: 다가오는 그 요일
+      else {
+        // 이번 주 · 다음 주는 월요일 시작 주 기준
+        const mon = plus(today, -((now.getDay() + 6) % 7));
+        ci = plus(mon, (w + 6) % 7 + 7 * k);
+      }
+    }
+    if (!ci) return null;
+    if (co && co <= ci) co = null;
+    if (!co) co = plus(ci, nights || 1);
+    return { ci, co, nights: Math.round((new Date(co) - new Date(ci)) / 86400000) };
+  }
+
+  let INFO = null;
+  async function bkApi(path) {
+    const res = await fetch((window.DHC_API_BASE || '') + path);
+    if (!res.ok) throw new Error('api');
+    return res.json();
+  }
+  const bookUrl = (ci, co, room, n) => `${reserveUrl()}?ci=${ci}&co=${co}${room ? `&room=${room}` : ''}${n ? `&n=${n}` : ''}`;
+
+  // 받침 있으면 '은', 없으면 '는' (바다는 · 구름은)
+  const eun = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? '는' : '은'; };
+  async function ansBookDate({ ci, co, nights }, room, n) {
+    const when = `<b>${md(ci)} ~ ${md(co)} (${nights}박)</b>`;
+    const howTo = '\n버튼을 누르면 날짜와 방이 골라진 예약 화면이 열려요. <b>이름과 휴대폰 번호만 적으면</b> 됩니다.';
+    let res;
+    try {
+      INFO = INFO || await bkApi('/api/public/info');
+      if (!INFO.open) return { html: `지금은 온라인 예약을 받지 않고 있어요. 전화로 예약해 주세요.\n📞 ${PHONE}`, acts: [callBtn()] };
+      if (ci < INFO.today) return { html: `지난 날짜는 예약할 수 없어요. 날짜를 다시 알려 주세요. (예: "12월 25일 구름 2박")`, acts: [] };
+      if (ci > INFO.openUntil) {
+        return { html: `${md(ci)} 날짜는 아직 예약이 열리지 않았어요.\n지금은 <b>${md(INFO.openUntil)}</b> 숙박까지 예약할 수 있어요.${INFO.nextOpen ? `\n🔓 ${esc(INFO.nextOpen)}` : ''}`, acts: [callBtn()] };
+      }
+      if (nights > INFO.maxNights) return { html: `온라인으로는 최대 ${INFO.maxNights}박까지 예약할 수 있어요. 더 길게 머무시려면 전화로 문의해 주세요.`, acts: [callBtn()] };
+      res = await bkApi(`/api/public/search?checkin=${ci}&checkout=${co}`);
+    } catch {
+      // 예약 서버에 못 닿으면 날짜만 골라 둔 예약 화면으로
+      return { html: `${when}${room ? ` <b>${esc(room.name)}</b>` : ''} 예약 화면을 열어 드릴게요.${howTo}`, acts: [{ label: '📅 예약 계속하기', href: bookUrl(ci, co, room && room.id, n), cls: 'pri' }, callBtn()] };
+    }
+    const fits = r => r.available && (!n || n <= r.max);
+    const price = r => `${won(r.room_amount)}원`;
+    const roomBtns = list => list.slice(0, 4).map(r => ({ label: `${r.name} ${price(r)}`, href: bookUrl(ci, co, r.id, n && Math.min(n, r.max)) }));
+    if (room) {
+      const r = res.rooms.find(x => x.id === room.id);
+      if (r && r.available && (!n || n <= r.max)) {
+        const extra = n && n > r.std && r.extraPerson ? ` + 인원 추가 ${n - r.std}명 ${won((n - r.std) * r.extraPerson * nights)}원` : '';
+        return {
+          html: `✅ ${when} <b>${esc(r.name)}</b> 예약할 수 있어요!\n요금 <b>${price(r)}</b> (기준 ${r.std}명${extra})${howTo}`,
+          acts: [{ label: `📅 ${r.name} 예약 계속하기`, href: bookUrl(ci, co, r.id, n || r.std), cls: 'pri' }, callBtn()],
+        };
+      }
+      const others = res.rooms.filter(fits);
+      const why = r && r.available ? `<b>${esc(r.name)}</b>${eun(r.name)} 최대 ${r.max}명까지라 ${n}명은 머물 수 없어요.` : `😢 ${when} <b>${esc(room.name)}</b>${eun(room.name)} 이미 예약이 다 찼어요.`;
+      return {
+        html: `${why}\n${others.length ? '이 날짜에 예약할 수 있는 방이에요. 누르면 바로 예약 화면이 열려요.' : '이 날짜는 다른 방도 모두 찼어요. 다른 날짜를 알려 주시거나 전화로 문의해 주세요.'}`,
+        acts: [...roomBtns(others), callBtn()],
+      };
+    }
+    const ok = res.rooms.filter(fits);
+    if (!ok.length) return { html: `😢 ${when}에는 ${n ? `${n}명이 머물 수 있는 ` : ''}방이 모두 찼어요. 다른 날짜를 알려 주시거나 전화로 문의해 주세요.`, acts: [callBtn()] };
+    return {
+      html: `${when}에 ${n ? `<b>${n}명</b>이 ` : ''}예약할 수 있는 방이에요. 원하시는 방을 누르면 바로 예약 화면이 열려요.`,
+      acts: [...roomBtns(ok), { label: '📅 예약 화면에서 고르기', href: bookUrl(ci, co, null, n), cls: 'pri' }, callBtn()],
+    };
+  }
+
+  // 바로 앞에서 날짜 예약을 안내했으면, 이어서 "구름", "2박", "4명"만 말해도 그 예약에 이어 붙임
+  let lastBook = null;
+  // 예약 말 속의 '바다'는 객실 이름으로 봄 ("12월 25일 바다 2명") — '바다 보이는 방'은 제외
+  const bookRoom = t => findRoom(t) || (/바다/.test(t) && !/바다\s?(가|가\s|이\s)?(보이|뷰|전망|앞|쪽|가까)/.test(t) ? ROOMS.find(r => r.id === 'bada') : null);
+  async function bookingAnswer(t) {
+    const dates = parseDates(t), room = bookRoom(t), n = parsePeople(t);
+    const nm = t.match(/(\d)\s*박/);
+    if (dates) {
+      lastBook = { dates, room: room || null, n: n || 0 };
+    } else if (lastBook && (room || n || nm) && t.length <= 20 && !/시설|요금|가격|사진|어때|어떤|얼마|위치/.test(t)) {
+      if (room) lastBook.room = room;
+      if (n) lastBook.n = n;
+      if (nm) { const k = +nm[1]; lastBook.dates = { ...lastBook.dates, co: plus(lastBook.dates.ci, k), nights: k }; }
+    } else return null;
+    return ansBookDate(lastBook.dates, lastBook.room, lastBook.n);
+  }
+
   function faqAnswer(faq, t) {
     const acts = /주소|위치|길찾기|어디|오시는/.test(t) && SITE.contact
       ? [{ label: '네이버 지도', href: SITE.contact.naverMap, blank: true }, { label: '카카오맵', href: SITE.contact.kakaoMap, blank: true }] : [];
@@ -247,6 +385,12 @@
     if (has(/횟집|물회|매운탕|생선회|회\s?(먹|메뉴|포장|한\s?접시)/)) {
       const hf = (SITE.faq || []).find(f => f.q === '동해횟집');
       if (hf) return faqAnswer(hf, t);
+    }
+    if (has(/날짜로\s?예약/)) {
+      return {
+        html: '언제 오시나요? <b>도착하는 날짜</b>와 방, 인원을 말씀해 주세요.\n예: "12월 25일 구름 2박 4명", "이번 주 토요일 1박", "내일 2명"',
+        acts: ['이번 주말 1박', '다음 주말 1박', '내일 1박'].map(x => ({ label: x, say: x })),
+      };
     }
     if (has(/전화|통화|연락처|번호/)) return ansPhone();
     if (has(/반려|강아지|애견|고양이|펫/)) return ansUnknown();
@@ -306,8 +450,8 @@
     panel.innerHTML = `
       <div class="cg-head"><span class="av">${ROBOT('H')}</span><div><b>AI 숙박 도우미</b><small>객실 · 요금 · 예약 · 관광 안내</small></div><button class="x" type="button" aria-label="닫기">✕</button></div>
       <div class="cg-log" aria-live="polite"></div>
-      <div class="cg-chips">${['객실 추천', '객실별 인원', '시설 안내', '요금 안내', '예약 방법', '주변 관광지', '전화 예약'].map(c => `<button type="button">${c}</button>`).join('')}</div>
-      <form class="cg-form"><input type="text" placeholder="예: 가족 10명이 방문하려고 해요" aria-label="질문 입력" maxlength="200" enterkeyhint="send"><button type="submit" aria-label="보내기">↑</button></form>
+      <div class="cg-chips">${['날짜로 예약', '객실 추천', '객실별 인원', '시설 안내', '요금 안내', '예약 방법', '주변 관광지', '전화 예약'].map(c => `<button type="button">${c}</button>`).join('')}</div>
+      <form class="cg-form"><input type="text" placeholder="예: 12월 25일 구름 2박 4명" aria-label="질문 입력" maxlength="200" enterkeyhint="send"><button type="submit" aria-label="보내기">↑</button></form>
       <p class="cg-foot">안내용 자동 답변입니다 · 예약 확정은 실시간 예약 또는 전화로</p>`;
     document.body.append(tip, launch, panel);
     log = panel.querySelector('.cg-log');
@@ -320,7 +464,7 @@
     panel.querySelector('.cg-chips').addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
-      const map = { '객실 추천': '객실 추천해 주세요', '객실별 인원': '객실 종류와 인원 알려 주세요', '시설 안내': '시설 안내', '요금 안내': '요금 알려 주세요', '예약 방법': '예약 방법', '주변 관광지': '주변 관광지 추천', '전화 예약': '전화 예약' };
+      const map = { '날짜로 예약': '날짜로 예약하고 싶어요', '객실 추천': '객실 추천해 주세요', '객실별 인원': '객실 종류와 인원 알려 주세요', '시설 안내': '시설 안내', '요금 안내': '요금 알려 주세요', '예약 방법': '예약 방법', '주변 관광지': '주변 관광지 추천', '전화 예약': '전화 예약' };
       send(map[b.textContent] || b.textContent, b.textContent);
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) close(); });
@@ -344,7 +488,7 @@
     if (!greeted) {
       greeted = true;
       addBot({
-        html: '안녕하세요!\n<b>동해카라반펜션 AI 숙박 도우미</b>입니다.\n\n객실 안내부터 인원별 객실 추천,\n예약 및 주변 관광 정보까지 안내해 드립니다.\n\n무엇이 궁금하신가요?',
+        html: '안녕하세요!\n<b>동해카라반펜션 AI 숙박 도우미</b>입니다.\n\n객실 안내부터 인원별 객실 추천,\n예약 및 주변 관광 정보까지 안내해 드립니다.\n\n📅 <b>"12월 25일 구름 2박 4명"</b>처럼 말씀하시면\n빈 방을 확인하고 예약 화면을 열어 드려요.\n\n무엇이 궁금하신가요?',
         acts: [],
       });
     }
@@ -395,7 +539,9 @@
     log.appendChild(typing);
     log.scrollTop = log.scrollHeight;
     let a = null;
-    if (window.DHC_CHAT_AI) { try { a = await askServer(text); } catch { a = null; } }
+    try { a = await bookingAnswer(text); } catch { a = null; }   // 날짜가 들어 있으면 빈 방 확인 · 예약 화면 연결
+    if (!a) lastBook = null;
+    if (!a && window.DHC_CHAT_AI) { try { a = await askServer(text); } catch { a = null; } }
     if (!a) { await new Promise(r => setTimeout(r, 450)); a = answer(text) || ansUnknown(); }
     typing.remove();
     addBot(a);
@@ -412,5 +558,5 @@
   else start();
 
   // 확인용 (개발자 도구에서 DhcConcierge.answer('10명') 처럼 시험)
-  window.DhcConcierge = { answer: t => { const a = answer(t); return a && a.html.replace(/<[^>]+>/g, ''); } };
+  window.DhcConcierge = { answer: t => { const a = answer(t); return a && a.html.replace(/<[^>]+>/g, ''); }, parseDates };
 })();

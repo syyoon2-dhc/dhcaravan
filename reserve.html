@@ -828,6 +828,11 @@ async function applyQuery() {
     picked[r.id] = { guests: Math.min(Math.max(+q.get('n') || r.std, 1), r.max), options: {} };
     renderRooms();
     onPickChange();
+    // 도우미 · 빠른 예약에서 온 손님: 골라 둔 방을 바로 보여 주고 다음 할 일 안내
+    setTimeout(() => document.querySelector('.room.sel').scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+    toast(`${r.name} · ${fmt(ci)} 골라 두었어요. 아래에 이름 · 휴대폰을 적어 주세요`);
+  } else if (q.get('room')) {
+    toast('고르신 방은 그날 예약이 다 찼어요. 다른 방을 골라 주세요');
   }
   return true;
 }
